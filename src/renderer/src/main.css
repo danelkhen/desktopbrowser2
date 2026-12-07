@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+    --font-sans:
+        system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji";
+
+    --color-bg: #121212;
+    --color-surface: #111;
+    --color-header: #060606;
+    --color-popup: #2b2b2b;
+    --color-line: #282828;
+    --color-fg: #eee;
+    --color-muted: #999;
+    --color-selection: #a276f8;
+    --color-selection-light: #a97eff;
+    --color-selection-dark: #6241a6;
+}
+
+@layer base {
+    body {
+        @apply bg-bg text-fg antialiased;
+    }
+}
+
+/*
+ * The VLC playing position drawn as the element's background: filled in --progress-color (the selection colour by
+ * default) from --progress-start up to --progress, then --bg. Set those with progressStyle (lib/progressStyle.ts).
+ */
+@utility progress-fill {
+    background: linear-gradient(
+        90deg,
+        #000 0,
+        var(--progress-color, var(--color-selection)) 1px,
+        var(--progress-color, var(--color-selection)) var(--progress-start, 1px),
+        var(--progress-color, var(--color-selection)) var(--progress),
+        var(--bg, transparent) var(--progress),
+        var(--bg, transparent) 100%
+    );
+}

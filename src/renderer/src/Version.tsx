@@ -1,10 +1,12 @@
-import { css } from "@emotion/css"
 import { useEffect, useState } from "react"
 
+/** The app's version, and the update messages the main process sends while this shows. */
 export function Version() {
     const [messages, setMessages] = useState<string[]>([])
     useEffect(() => {
-        const off = window.electron.ipcRenderer.on("message", (event, text) => {
+        // Only Electron windows have the preload API; a browser tab just shows the version.
+        if (!window.electron) return
+        const off = window.electron.ipcRenderer.on("message", (_event, text) => {
             setMessages(t => [...t, text])
         })
         return () => {
@@ -12,9 +14,9 @@ export function Version() {
         }
     }, [])
     return (
-        <div className={style}>
+        <div className="p-2 text-sm text-muted">
             Current version: <span id="version">v{APP_VERSION}</span>
-            <div className="messages">
+            <div className="max-h-[200px] overflow-auto">
                 {messages.map((message, i) => (
                     <div key={i}>{message}</div>
                 ))}
@@ -22,10 +24,3 @@ export function Version() {
         </div>
     )
 }
-
-const style = css`
-    .messages {
-        overflow: auto;
-        max-height: 200px;
-    }
-`

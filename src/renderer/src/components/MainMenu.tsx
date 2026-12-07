@@ -1,50 +1,40 @@
-import { css, cx } from "@emotion/css"
-import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined"
-import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined"
-import ArrowUpwardOutlinedIcon from "@mui/icons-material/ArrowUpwardOutlined"
-import ExploreOutlinedIcon from "@mui/icons-material/ExploreOutlined"
-import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined"
-import MoreHorizOutlinedIcon from "@mui/icons-material/MoreHorizOutlined"
-import QueuePlayNextOutlinedIcon from "@mui/icons-material/QueuePlayNextOutlined"
-import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined"
-import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined"
-import {
-    ListItemIcon,
-    ListItemText,
-    MenuItem,
-    MenuList,
-    Pagination,
-    listClasses,
-    listItemIconClasses,
-    listItemTextClasses,
-    menuItemClasses,
-    paginationClasses,
-    paginationItemClasses,
-    useMediaQuery,
-    useTheme,
-} from "@mui/material"
-import React from "react"
+import { CSSProperties, ReactNode } from "react"
 import { Column } from "../../../shared/Column"
 import { IFile } from "../../../shared/IFile"
 import { IListFilesReq } from "../../../shared/IListFilesReq"
 import { IListFilesRes } from "../../../shared/IListFilesRes"
 import { ISorting } from "../../../shared/ISorting"
-import SortIcon from "../assets/icons/sort.svg?react"
-import SubtitleIcon from "../assets/icons/subtitle.svg?react"
-import TrashIcon from "../assets/icons/trash.svg?react"
+import { useMediaQuery } from "../hooks/useMediaQuery"
 import { scrollToSelection } from "../hooks/useSelection"
+import { ArrowBackIcon } from "../icons/ArrowBackIcon"
+import { ArrowForwardIcon } from "../icons/ArrowForwardIcon"
+import { ArrowUpIcon } from "../icons/ArrowUpIcon"
+import { ExploreIcon } from "../icons/ExploreIcon"
+import { FolderIcon } from "../icons/FolderIcon"
+import { MoreIcon } from "../icons/MoreIcon"
+import { QueuePlayNextIcon } from "../icons/QueuePlayNextIcon"
+import { RefreshIcon } from "../icons/RefreshIcon"
+import { SearchIcon } from "../icons/SearchIcon"
+import { SortIcon } from "../icons/SortIcon"
+import { SubtitleIcon } from "../icons/SubtitleIcon"
+import { TrashIcon } from "../icons/TrashIcon"
+import { cx } from "../lib/cx"
 import { getGoogleSearchLink } from "../lib/getGoogleSearchLink"
 import { getSubtitleSearchLink } from "../lib/getSubtitleSearchLink"
+import { progressStyle } from "../lib/progressStyle"
 import { api } from "../services/api"
-import { colors } from "../theme"
-import { AppLinkBehavior } from "./AppLink"
 import { Clock } from "./Clock"
 import { GetNavUrl } from "./GetNavUrl"
-import { MenuListGroup } from "./MenuListGroup"
-import { progressMixin, progressStyle } from "./progress"
+import { MenuGroup } from "./MenuGroup"
+import { MenuItem } from "./MenuItem"
+import { Pagination } from "./Pagination"
+import { ToolbarGroup } from "./ToolbarGroup"
 import { useVlcStatus } from "./useVlcStatus"
-import { c } from "../services/c"
 
+/** Wide enough to show the More menu's items in the toolbar itself. */
+const wideQuery = "(min-width: 1200px)"
+
+/** The toolbar: navigation, actions on the selected file, sorting and view settings, VLC, pages and the clock. */
 export function MainMenu({
     req,
     selectedFile,
@@ -68,380 +58,214 @@ export function MainMenu({
     getSortBy: (column: string) => ISorting
     getNavUrl: GetNavUrl
 }) {
-    const theme = useTheme()
-    const lg = useMediaQuery(theme.breakpoints.up("lg"))
-    const group = !lg
-
-    const deleteAndRefresh = async (file: IFile) => {
-        if (!file.path) return
-        const fileOrFolder = file.isFolder ? "folder" : "file"
-        if (!window.confirm("Are you sure you wan to delete the " + fileOrFolder + "?\n" + file.path)) return
-        await api.del({ path: file.path })
-        await reloadFiles()
-    }
-
-    const trashAndRefresh = async (file: IFile) => {
-        if (!file.path) return
-        await api.trash({ path: file.path })
-        await reloadFiles()
-    }
-
-    const deleteOrTrash = async ({ file, isShiftDown }: { file: IFile; isShiftDown: boolean }) => {
-        if (isShiftDown) {
-            await deleteAndRefresh(file)
-            return
-        }
-        await trashAndRefresh(file)
-    }
-
-    const Delete = (e?: React.KeyboardEvent) =>
-        selectedFile && deleteOrTrash({ file: selectedFile, isShiftDown: e?.shiftKey ?? false })
-
+    const wide = useMediaQuery(wideQuery)
+    const vlcStatus = useVlcStatus()
     const contextFile = selectedFile ?? res.file ?? null
 
-    const vlcStatus = useVlcStatus()
-    // console.log(vlcStatus)
-    // const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
-    // const [anchorEl2, setAnchorEl2] = useState<null | HTMLElement>(null)
+    async function deleteAndRefresh(file: IFile) {
+        if (!file.path) return
+        const fileOrFolder = file.isFolder ? "folder" : "file"
+        if (!window.confirm(`Are you sure you want to delete the ${fileOrFolder}?\n${file.path}`)) return
+        await api.del({ path: file.path })
+        reloadFiles()
+    }
+
+    async function trashAndRefresh(file: IFile) {
+        if (!file.path) return
+        await api.trash({ path: file.path })
+        reloadFiles()
+    }
+
+    /** Moves the selected file to the trash, or with Shift held, deletes it for good. */
+    async function deleteOrTrash({ shift }: { shift?: boolean } = {}) {
+        if (!selectedFile) return
+        if (shift) {
+            await deleteAndRefresh(selectedFile)
+            return
+        }
+        await trashAndRefresh(selectedFile)
+    }
 
     return (
-        <div className={cx("mainMenu", style)}>
-            <MenuList>
+        <div className="flex items-center gap-1.5 px-1.5 pt-1.5">
+            <ToolbarGroup>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, path: res.parent?.path ?? "/" }))}
+                    to={getNavUrl(t => ({ ...t, path: res.parent?.path ?? "/" }))}
                     disabled={req.path === "/"}
+                    icon={<ArrowUpIcon />}
                 >
-                    <ListItemIcon>
-                        <ArrowUpwardOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Up</ListItemText>
+                    Up
                 </MenuItem>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, path: res.prev?.path }))}
+                    to={getNavUrl(t => ({ ...t, path: res.prev?.path }))}
                     disabled={!res.prev?.path}
+                    icon={<ArrowBackIcon />}
                 >
-                    <ListItemIcon>
-                        <ArrowBackOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Prev</ListItemText>
+                    Prev
                 </MenuItem>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, path: res.next?.path }))}
+                    to={getNavUrl(t => ({ ...t, path: res.next?.path }))}
                     disabled={!res.next?.path}
+                    icon={<ArrowForwardIcon />}
                 >
-                    <ListItemIcon>
-                        <ArrowForwardOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Next</ListItemText>
+                    Next
                 </MenuItem>
-                <MenuItem onClick={reloadFiles}>
-                    <ListItemIcon>
-                        <RefreshOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Refresh</ListItemText>
+                <MenuItem onClick={reloadFiles} icon={<RefreshIcon />}>
+                    Refresh
                 </MenuItem>
-            </MenuList>
-            <MenuListGroup group={group} header={"More"} className={style}>
+            </ToolbarGroup>
+            <MenuGroup inline={wide} header={toggle => <GroupHeader onClick={toggle}>More</GroupHeader>}>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, folderSize: !req.folderSize }))}
+                    to={getNavUrl(t => ({ ...t, folderSize: !req.folderSize }))}
                     selected={!!req.folderSize}
+                    icon={<FolderIcon />}
                 >
-                    <ListItemIcon>
-                        <FolderOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Folder</ListItemText>
+                    Folder
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={res?.file ? getGoogleSearchLink(res?.file) : ""}
-                    target="_blank"
-                >
-                    <ListItemIcon>
-                        <SearchOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Google</ListItemText>
+                <MenuItem href={res.file && getGoogleSearchLink(res.file)} icon={<SearchIcon />}>
+                    Google
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={res?.file ? getSubtitleSearchLink(res?.file) : ""}
-                    target="_blank"
-                >
-                    <ListItemIcon>
-                        <SubtitleIcon />
-                    </ListItemIcon>
-                    <ListItemText>Subs</ListItemText>
+                <MenuItem href={res.file && getSubtitleSearchLink(res.file)} icon={<SubtitleIcon />}>
+                    Subs
                 </MenuItem>
                 <MenuItem
                     onClick={() => contextFile?.path && api.explore({ path: contextFile.path })}
                     disabled={!contextFile}
+                    icon={<ExploreIcon />}
                 >
-                    <ListItemIcon>
-                        <ExploreOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Explore</ListItemText>
+                    Explore
                 </MenuItem>
-                <MenuItem disabled={!selectedFile} onClick={() => scrollToSelection()}>
-                    <ListItemIcon>
-                        <QueuePlayNextOutlinedIcon />
-                    </ListItemIcon>
-                    <ListItemText>Selection</ListItemText>
+                <MenuItem disabled={!selectedFile} onClick={scrollToSelection} icon={<QueuePlayNextIcon />}>
+                    Selection
                 </MenuItem>
-                <MenuItem onClick={() => Delete()}>
-                    <ListItemIcon>
-                        <TrashIcon />
-                    </ListItemIcon>
-                    <ListItemText>Delete</ListItemText>
+                <MenuItem onClick={() => deleteOrTrash()} icon={<TrashIcon />}>
+                    Delete
                 </MenuItem>
-            </MenuListGroup>
-            <MenuListGroup
-                group
-                header={
-                    <>
-                        <ListItemIcon>
-                            <SortIcon />
-                        </ListItemIcon>
-                        <ListItemText>Sort</ListItemText>
-                    </>
-                }
-                className={style}
+            </MenuGroup>
+            <MenuGroup
+                header={toggle => (
+                    <GroupHeader onClick={toggle} icon={<SortIcon />}>
+                        Sort
+                    </GroupHeader>
+                )}
             >
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, sort: getSortBy(Column.hasInnerSelection) }))}
+                    to={getNavUrl(t => ({ ...t, sort: getSortBy(Column.hasInnerSelection) }))}
                     selected={isSortedBy(Column.hasInnerSelection)}
                 >
                     Watched
                 </MenuItem>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, foldersFirst: !req.foldersFirst }))}
+                    to={getNavUrl(t => ({ ...t, foldersFirst: !req.foldersFirst }))}
                     selected={!!req.foldersFirst}
                 >
                     Folders first
                 </MenuItem>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, sort: getSortBy(Column.name) }))}
+                    to={getNavUrl(t => ({ ...t, sort: getSortBy(Column.name) }))}
                     selected={isSortedBy(Column.name)}
                 >
                     Name
                 </MenuItem>
                 <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, foldersFirst: undefined, sort: undefined }))}
+                    to={getNavUrl(t => ({ ...t, foldersFirst: undefined, sort: undefined }))}
                     disabled={!req.foldersFirst && !req.sort}
                 >
                     Clear sorting
                 </MenuItem>
-            </MenuListGroup>
-            <MenuListGroup
-                group
-                header={
-                    <>
-                        <ListItemIcon>
-                            <MoreHorizOutlinedIcon />
-                        </ListItemIcon>
-                        <ListItemText>More</ListItemText>
-                    </>
-                }
-                className={style}
+            </MenuGroup>
+            <MenuGroup
+                header={toggle => (
+                    <GroupHeader onClick={toggle} icon={<MoreIcon />}>
+                        More
+                    </GroupHeader>
+                )}
             >
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, hideWatched: !req.hideWatched }))}
-                    selected={!!req.hideWatched}
-                >
-                    <ListItemText>Unwatched</ListItemText>
+                <MenuItem to={getNavUrl(t => ({ ...t, hideWatched: !req.hideWatched }))} selected={!!req.hideWatched}>
+                    Unwatched
                 </MenuItem>
-
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, hideFolders: !req.hideFolders }))}
-                    selected={!!req.hideFolders}
-                >
+                <MenuItem to={getNavUrl(t => ({ ...t, hideFolders: !req.hideFolders }))} selected={!!req.hideFolders}>
                     Hide folders
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, hideFiles: !req.hideFiles }))}
-                    selected={!!req.hideFiles}
-                >
+                <MenuItem to={getNavUrl(t => ({ ...t, hideFiles: !req.hideFiles }))} selected={!!req.hideFiles}>
                     Hide files
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, recursive: !req.recursive }))}
-                    selected={!!req.recursive}
-                >
+                <MenuItem to={getNavUrl(t => ({ ...t, recursive: !req.recursive }))} selected={!!req.recursive}>
                     Recursive
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, keepView: !req.keepView }))}
-                    selected={!!req.keepView}
-                >
+                <MenuItem to={getNavUrl(t => ({ ...t, keepView: !req.keepView }))} selected={!!req.keepView}>
                     Keep view
                 </MenuItem>
-                <MenuItem
-                    component={AppLinkBehavior}
-                    href={getNavUrl(t => ({ ...t, hidden: !req.hidden }))}
-                    selected={!!req.hidden}
-                >
+                <MenuItem to={getNavUrl(t => ({ ...t, hidden: !req.hidden }))} selected={!!req.hidden}>
                     Hidden
                 </MenuItem>
-            </MenuListGroup>
+            </MenuGroup>
             {!req.vlc ? (
-                <MenuList>
-                    <MenuItem
-                        component={AppLinkBehavior}
-                        href={getNavUrl(t => ({ ...t, vlc: !req.vlc }))}
-                        selected={!!req.vlc}
-                    >
-                        VLC
-                    </MenuItem>
-                </MenuList>
+                <ToolbarGroup>
+                    <MenuItem to={getNavUrl(t => ({ ...t, vlc: true }))}>VLC</MenuItem>
+                </ToolbarGroup>
             ) : (
-                <MenuListGroup
-                    group
-                    renderHeader={props => (
-                        <MenuItem
-                            {...props}
+                <MenuGroup
+                    header={toggle => (
+                        <GroupHeader
+                            onClick={toggle}
                             style={progressStyle({ position: vlcStatus.position })}
-                            className={cx(c.progress, {
-                                playing: vlcStatus.playing,
-                                paused: vlcStatus.paused,
-                            })}
-                            selected={!!req.vlc}
+                            className={cx(
+                                "block max-w-[20ch] overflow-hidden text-ellipsis",
+                                "bg-selection-dark text-white [--bg:var(--color-selection-dark)]",
+                                (vlcStatus.playing || vlcStatus.paused) && "progress-fill"
+                            )}
                         >
-                            {vlcStatus.path ? getPathPosixBaseName(vlcStatus.path) : "VLC"}
-                        </MenuItem>
+                            {vlcStatus.path ? posixBaseName(vlcStatus.path) : "VLC"}
+                        </GroupHeader>
                     )}
                 >
                     <MenuItem
-                        component={AppLinkBehavior}
-                        href={
-                            vlcStatus.path ? getNavUrl(t => ({ ...t, path: getPathPosixDirName(vlcStatus.path!) })) : ""
-                        }
+                        to={vlcStatus.path && getNavUrl(t => ({ ...t, path: posixDirName(vlcStatus.path!) }))}
                         disabled={!vlcStatus.path}
                         style={progressStyle({ position: vlcStatus.position, start: "10px" })}
-                        className={c.progress}
+                        className="text-white [--bg:var(--color-selection-dark)] progress-fill"
                     >
                         Open folder
                     </MenuItem>
-                    <MenuItem
-                        component={AppLinkBehavior}
-                        href={getNavUrl(t => ({ ...t, vlc: !req.vlc }))}
-                        selected={!!req.vlc}
-                    >
+                    <MenuItem to={getNavUrl(t => ({ ...t, vlc: false }))} selected>
                         Disable
                     </MenuItem>
-                </MenuListGroup>
+                </MenuGroup>
             )}
-            <Pagination count={totalPages || 1} onChange={(e, v) => setPageIndex(v - 1)} page={pageIndex + 1} />
-            <MenuList>
-                <MenuItem>
-                    <Clock />
-                </MenuItem>
-            </MenuList>
+            <Pagination count={totalPages || 1} page={pageIndex + 1} onChange={t => setPageIndex(t - 1)} />
+            <Clock />
         </div>
     )
 }
 
-const style = css`
-    label: MainMenu;
-    &.mainMenu {
-        display: flex;
-        gap: 6px;
-        padding: 6px 6px 0 6px;
-        font-size: 10px;
-    }
-    .${c.progress} {
-        --bg: #6241a6;
-        &.${c.progress} {
-            color: white;
-        }
-        max-width: 20ch;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        &.playing,
-        &.paused {
-            ${progressMixin}
-        }
-    }
-    .${paginationClasses.root} {
-        display: flex;
-        flex: 1;
-        justify-content: flex-end;
-        .${paginationClasses.ul} {
-            flex-wrap: nowrap;
-            .${paginationItemClasses.root} {
-                margin: 0;
-                color: #999;
-                &.Mui-selected {
-                    color: white;
-                }
-            }
-        }
-    }
-    > .${listClasses.root} {
-        display: flex;
-        padding: 0;
-        .${menuItemClasses.root} {
-            border: 1px solid #282828;
-            margin-left: -1px;
-            /* padding: 0; */
-            &:first-child {
-                border-radius: 25px 0 0 25px;
-                padding-left: 20px;
-                margin-left: 0;
-            }
-            &:last-child {
-                border-radius: 0 25px 25px 0;
-                padding-right: 20px;
-            }
-            &:first-child:last-child {
-                border-radius: 25px;
-            }
-            .${listItemIconClasses.root} {
-                min-width: 0;
-                padding-right: 10px;
-            }
-        }
-    }
-    .${menuItemClasses.root} {
-        font-size: inherit;
-        line-height: 1.75;
-        color: ${colors.fg3};
-        &:hover {
-            /* background-color: #864aff; */
-        }
-        &.Mui-selected {
-            color: white;
-            background-color: ${c.selection};
-            &:hover {
-                background-color: ${c.selectionLight};
-            }
-        }
-
-        .${listItemTextClasses.primary} {
-            font-size: inherit;
-            color: inherit;
-        }
-        svg {
-            font-size: 1.5em;
-        }
-    }
-`
-
-function getPathPosixBaseName(path: string) {
-    return path.split("/").pop()
+/** The button that opens a menu group: a pill on its own. */
+function GroupHeader({
+    onClick,
+    icon,
+    children,
+    className,
+    style,
+}: {
+    onClick: () => void
+    icon?: ReactNode
+    children: ReactNode
+    className?: string
+    style?: CSSProperties
+}) {
+    return (
+        <MenuItem onClick={onClick} icon={icon} className={cx("rounded-full px-5", className)} style={style}>
+            {children}
+        </MenuItem>
+    )
 }
 
-function getPathPosixDirName(path: string) {
+function posixBaseName(path: string) {
+    const x = path.split("/").pop()
+    return x
+}
+
+function posixDirName(path: string) {
     const x = path.split("/")
     x.pop()
     return x.join("/")

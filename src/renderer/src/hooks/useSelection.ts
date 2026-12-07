@@ -3,7 +3,6 @@ import { IFile } from "../../../shared/IFile"
 import { IListFilesRes } from "../../../shared/IListFilesRes"
 import { Selection } from "../lib/Selection"
 import { api } from "../services/api"
-import { c } from "../services/c"
 import { getSelectedFiles } from "../services/getSelectedFiles"
 import { calcItemsOnScreen } from "./calcItemsOnScreen"
 
@@ -31,7 +30,7 @@ export function useSelection({ res }: { readonly res: IListFilesRes }) {
     useEffect(() => {
         function Win_keydown(e: KeyboardEvent): void {
             if (e.defaultPrevented) return
-            const itemsOnScreen = calcItemsOnScreen(document.querySelector(`.${c.fileRow}`))
+            const itemsOnScreen = calcItemsOnScreen(document.querySelector("[data-file-row]"))
             const selection = new Selection<IFile>({
                 all: res?.files ?? [],
                 selected: new Set(selectedFiles),
@@ -58,7 +57,7 @@ export function useSelection({ res }: { readonly res: IListFilesRes }) {
 
 export function scrollToSelection() {
     const container = document.documentElement
-    const el = document.querySelector(`.${c.selected}`) as HTMLElement
+    const el = document.querySelector<HTMLElement>("[data-selected]")
     if (!el) return
     console.log("scrollIntoView", { scrollTop: container.scrollTop, el })
     el.scrollIntoView({ block: "center" })

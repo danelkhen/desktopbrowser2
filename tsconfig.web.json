@@ -18,14 +18,6 @@
         "noUnusedLocals": false,
         "noImplicitReturns": false,
         "noUncheckedIndexedAccess": true,
-        "erasableSyntaxOnly": true,
-        "plugins": [
-            {
-                "name": "@styled/typescript-styled-plugin",
-                "lint": {
-                    "validProperties": ["label"]
-                }
-            }
-        ]
+        "erasableSyntaxOnly": true
     }
 }

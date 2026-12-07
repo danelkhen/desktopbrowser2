@@ -1,31 +1,19 @@
-import { DateTime } from "luxon"
+import { format } from "date-fns"
 import { useEffect, useState } from "react"
-import { sleep } from "../lib/sleep"
-import { css } from "@emotion/css"
 
+const refreshMs = 5000
+
+/** The time and date, updated every few seconds. */
 export function Clock() {
-    const [time, setTime] = useState(DateTime.now().toFormat("HH:mm\n ccc, MMM d"))
+    const [time, setTime] = useState(formatNow)
     useEffect(() => {
-        let run = true
-        void (async () => {
-            while (run) {
-                await sleep(5000)
-                if (!run) return
-                setTime(DateTime.now().toFormat("HH:mm\n ccc, MMM d"))
-            }
-        })()
-        return () => {
-            run = false
-        }
+        const timer = setInterval(() => setTime(formatNow()), refreshMs)
+        return () => clearInterval(timer)
     }, [])
-    return <span className={style}>{time}</span>
+    return <span className="flex text-base whitespace-nowrap text-muted">{time}</span>
 }
 
-const style = css`
-    label: Clock;
-    display: flex;
-    flex-direction: row;
-    font-size: 16px;
-    -webkit-font-smoothing: antialiased;
-    color: #999;
-`
+function formatNow() {
+    const x = format(new Date(), "HH:mm EEE, MMM d")
+    return x
+}

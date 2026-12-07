@@ -3,3 +3,8 @@ printWidth: 120
 tabWidth: 4
 semi: false
 arrowParens: avoid
+plugins:
+    - prettier-plugin-tailwindcss
+tailwindStylesheet: ./src/renderer/src/main.css
+tailwindFunctions:
+    - cx

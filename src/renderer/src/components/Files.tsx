@@ -1,20 +1,21 @@
-import { css, cx } from "@emotion/css"
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown"
-import ArrowDropUpIcon from "@mui/icons-material/ArrowDropUp"
 import React, { useCallback, useMemo } from "react"
-import { ISorting } from "../../../shared/ISorting"
 import { IFile } from "../../../shared/IFile"
+import { ISorting } from "../../../shared/ISorting"
 import { calcItemsOnScreen } from "../hooks/calcItemsOnScreen"
-import { pageSize } from "../hooks/usePaging"
+import { SortDownIcon } from "../icons/SortDownIcon"
+import { SortUpIcon } from "../icons/SortUpIcon"
 import { Selection } from "../lib/Selection"
+import { cx } from "../lib/cx"
 import { formatFriendlyDate } from "../lib/formatFriendlyDate"
 import { formatFriendlySize } from "../lib/formatFriendlySize"
-import { c } from "../services/c"
-import { colors } from "../theme"
+import { progressStyle } from "../lib/progressStyle"
 import { FileIcon } from "./FileIcon"
-import { progressMixin, progressStyle } from "./progress"
 import { useVlcStatus } from "./useVlcStatus"
 
+/**
+ * The file list as a table. It's drawn twice, once with only the head (`noBody`, in the sticky header) and once with
+ * only the body (`noHead`), so both share the column widths.
+ */
 export function Files({
     selectedFiles,
     allFiles,
@@ -38,25 +39,24 @@ export function Files({
     sorting: ISorting
     hasInnerSelection: (file: IFile) => boolean
 }) {
-    const selectedFiles2 = useMemo(() => new Set(selectedFiles), [selectedFiles])
+    const selected = useMemo(() => new Set(selectedFiles), [selectedFiles])
+    const vlcStatus = useVlcStatus()
+
     const onFileMouseDown = useCallback(
         (e: React.MouseEvent, file: IFile) => {
-            const itemsOnScreen = calcItemsOnScreen(document.querySelector(`.${c.fileRow}`))
-            const selection = new Selection({ all: allFiles, selected: selectedFiles2, itemsOnScreen })
+            const itemsOnScreen = calcItemsOnScreen(document.querySelector("[data-file-row]"))
+            const selection = new Selection({ all: allFiles, selected, itemsOnScreen })
             const newSelection = selection.click(file, e)
             if (newSelection === selection) return
             setSelectedFiles(Array.from(newSelection.selected))
         },
-        [allFiles, selectedFiles2, setSelectedFiles]
+        [allFiles, selected, setSelectedFiles]
     )
 
     const onFileClick = useCallback(
         (e: React.MouseEvent, file: IFile) => {
-            // const selection = new Selection(allFiles, selectedFiles)
             const target = e.target as HTMLElement
-            if (!target.matches(`a.${c.name}`)) {
-                return
-            }
+            if (!target.matches("a[data-name]")) return
             e.preventDefault()
             void open(file)
         },
@@ -65,245 +65,123 @@ export function Files({
 
     const onFileDoubleClick = useCallback(
         (e: React.MouseEvent, file: IFile) => {
-            if (!file) {
-                return
-            }
             e.preventDefault()
             void open(file)
         },
         [open]
     )
-    const vlcStatus = useVlcStatus()
 
-    function getFileProgressStyle(file: IFile) {
-        return progressStyle({ position: vlcStatus.path === file.path ? vlcStatus.position : undefined, start: "36px" })
-    }
-    const gridColumns = {
+    const columns = {
         type: {
-            className: c.type,
-            cell: (file: IFile) => <FileIcon file={file} vlcStatus={vlcStatus} />,
             header: "",
             width: "40px",
+            className: "text-center *:inline *:align-middle",
+            cell: (file: IFile) => <FileIcon file={file} vlcStatus={vlcStatus} />,
         },
         name: {
-            className: c.name,
-            width: undefined,
             header: "Name",
+            width: undefined,
+            className: undefined,
             cell: (file: IFile) => (
-                <span>
-                    <a className={c.name} id={file.name}>
-                        {file.name}
-                    </a>
-                </span>
+                <a data-name id={file.name} className="group-hover:cursor-pointer">
+                    {file.name}
+                </a>
             ),
         },
         modified: {
-            className: undefined,
             header: "Modified",
-            cell: (file: IFile) => <span>{formatFriendlyDate(file.modified ?? null)}</span>,
             width: "150px",
+            className: undefined,
+            cell: (file: IFile) => formatFriendlyDate(file.modified ?? null),
         },
         size: {
-            className: undefined,
             header: "Size",
-            cell: (file: IFile) => <span>{formatFriendlySize(file.size)}</span>,
             width: "150px",
+            className: undefined,
+            cell: (file: IFile) => formatFriendlySize(file.size),
         },
         ext: {
-            className: undefined,
             header: "Ext",
-            cell: (file: IFile) => !file.isFolder && <span>{file.ext}</span>,
             width: "150px",
+            className: undefined,
+            cell: (file: IFile) => !file.isFolder && file.ext,
         },
     }
-    function isFirstItemInPage(i: number) {
-        const pageIndex = Math.floor(i / pageSize)
-        return i === pageSize * pageIndex
-    }
-    function isLastItemInPage(i: number) {
-        const pageIndex = Math.floor(i / pageSize)
-        return i === pageSize * pageIndex + pageSize - 1
+
+    function rowClassName(file: IFile) {
+        const isSelected = selected.has(file)
+        const inner = hasInnerSelection(file)
+        const opened = file.path === vlcStatus.path
+        const x = cx(
+            "group scroll-mt-[134px] border border-[#0c0c0c] bg-(--bg) transition-all duration-300",
+            isSelected
+                ? "[--bg:var(--color-selection)] hover:[--bg:var(--color-selection-light)]"
+                : "[--bg:transparent] hover:[--bg:#000]",
+            isSelected && (file.isFolder && inner ? "text-white/70" : "text-white"),
+            !isSelected && (inner ? "text-fg/30" : "text-muted hover:text-selection"),
+            opened && "text-white progress-fill"
+        )
+        return x
     }
 
     return (
-        <div className={style}>
-            <table>
-                <colgroup>
-                    {Object.entries(gridColumns).map(([key, col]) => (
-                        <col key={key} className={col.className} style={{ width: col.width }}></col>
-                    ))}
-                </colgroup>
-                {!noHead && (
-                    <thead>
-                        <tr>
-                            {Object.entries(gridColumns).map(([key, col]) => (
-                                <th
+        <table className="w-full table-fixed border-collapse select-none">
+            <colgroup>
+                {Object.entries(columns).map(([key, col]) => (
+                    <col key={key} style={{ width: col.width }} />
+                ))}
+            </colgroup>
+            {!noHead && (
+                <thead>
+                    <tr className="border-b border-[#333] bg-header">
+                        {Object.entries(columns).map(([key, col]) => (
+                            <th
+                                key={key}
+                                onClick={() => orderBy(key)}
+                                className={cx(
+                                    "cursor-pointer p-2.5 text-left align-middle whitespace-nowrap hover:bg-surface",
+                                    "text-[10px] font-normal tracking-[1px] text-muted uppercase"
+                                )}
+                            >
+                                {col.header}
+                                {sorting[key] === "asc" && <SortUpIcon className="ml-1 inline size-[1em]" />}
+                                {sorting[key] === "desc" && <SortDownIcon className="ml-1 inline size-[1em]" />}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+            )}
+            {!noBody && (
+                <tbody>
+                    {files.map((file, i) => (
+                        <tr
+                            key={i}
+                            data-file-row
+                            data-selected={selected.has(file) || undefined}
+                            className={rowClassName(file)}
+                            style={progressStyle({
+                                position: file.path === vlcStatus.path ? vlcStatus.position : undefined,
+                                start: "36px",
+                            })}
+                            onMouseDown={e => onFileMouseDown(e, file)}
+                            onClick={e => onFileClick(e, file)}
+                            onDoubleClick={e => onFileDoubleClick(e, file)}
+                        >
+                            {Object.entries(columns).map(([key, col]) => (
+                                <td
                                     key={key}
                                     className={cx(
-                                        sorting[key] && c.sorted,
-                                        sorting[key] === "asc" && c.asc,
-                                        sorting[key] === "desc" && c.desc
+                                        "overflow-hidden py-2.5 text-ellipsis whitespace-nowrap",
+                                        col.className
                                     )}
-                                    onClick={() => orderBy(key)}
                                 >
-                                    {col.header}
-                                    {sorting?.[key] === "asc" ? (
-                                        <ArrowDropUpIcon viewBox="6 6 12 12" />
-                                    ) : sorting?.[key] === "desc" ? (
-                                        <ArrowDropDownIcon viewBox="6 6 12 12" />
-                                    ) : null}
-                                </th>
+                                    {col.cell(file)}
+                                </td>
                             ))}
                         </tr>
-                    </thead>
-                )}
-                {!noBody && (
-                    <tbody>
-                        {files.map((file, i) => (
-                            <tr
-                                key={i}
-                                className={cx(
-                                    c.fileRow,
-                                    file.isFolder && c.isFolder,
-                                    hasInnerSelection(file) && c.hasInnerSelection,
-                                    selectedFiles2.has(file) && c.selected,
-                                    file.path === vlcStatus.path && c.opened,
-                                    file.path === vlcStatus.path && vlcStatus.playing && c.playing,
-                                    file.path === vlcStatus.path && vlcStatus.paused && c.paused,
-                                    file.path === vlcStatus.path && vlcStatus.stopped && c.stopped,
-                                    c.progress,
-                                    isFirstItemInPage(i) && c.firstItemInPage,
-                                    isLastItemInPage(i) && c.lastItemInPage
-                                )}
-
-                                style={{ ...getFileProgressStyle(file) }}
-                                onMouseDown={e => onFileMouseDown(e, file)}
-                                onClick={e => onFileClick(e, file)}
-                                onDoubleClick={e => onFileDoubleClick(e, file)}
-                            >
-                                {Object.entries(gridColumns).map(([key, col]) => (
-                                    <td key={key} className={cx(col.className)}>
-                                        {col.cell(file)}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
-                    </tbody>
-                )}
-            </table>
-        </div>
+                    ))}
+                </tbody>
+            )}
+        </table>
     )
 }
-
-const style = css`
-    label: Files;
-    user-select: none;
-
-    > table {
-        width: 100%;
-        border-collapse: collapse;
-        table-layout: fixed;
-        border-spacing: 0;
-
-        > thead {
-            > tr {
-                border-bottom: 1px solid ${colors.bg2};
-                background-color: #060606;
-                border-bottom: 1px solid #333;
-                text-align: left;
-
-                > th {
-                    white-space: nowrap;
-                    vertical-align: middle;
-                    box-sizing: border-box;
-                    padding: 10px;
-                    font-size: 10px;
-                    text-transform: uppercase;
-                    -webkit-font-smoothing: antialiased;
-                    letter-spacing: 1px;
-                    color: #999;
-                    font-weight: normal;
-                    text-align: left;
-                    cursor: pointer;
-                    &:hover {
-                        background-color: ${colors.bg1};
-                    }
-                    svg {
-                        font-size: 1em;
-                        margin-left: 4px;
-                    }
-                    &.${c.sorted} {
-                        &-1 svg {
-                            opacity: 0.6;
-                        }
-                        &-2 svg {
-                            opacity: 0.4;
-                        }
-                        &-3 svg {
-                            opacity: 0.2;
-                        }
-                    }
-                }
-            }
-        }
-
-        > tbody {
-            > tr {
-                scroll-margin-top: 134px;
-                transition: all 0.3s ease;
-                -webkit-font-smoothing: antialiased;
-                border: 1px solid #0c0c0c;
-                transition: all 0.3s ease;
-                color: #999;
-                --bg: transparent;
-                background: var(--bg);
-                &:hover {
-                    --bg: #000;
-                    color: ${c.selection};
-                    td .${c.name} {
-                        text-decoration: none;
-                        cursor: pointer;
-                    }
-                }
-                &.${c.selected} {
-                    color: #fff;
-                    --bg: ${c.selection};
-                    transition: all 0.3s ease;
-                    &:hover {
-                        --bg: ${c.selectionLight};
-                    }
-                }
-                &.${c.opened} {
-                    color: #fff;
-                    ${progressMixin}
-                }
-
-                &.${c.isFolder}.${c.hasInnerSelection}.${c.selected} {
-                    color: rgba(238, 238, 238, 0.7);
-                }
-                &.${c.hasInnerSelection} {
-                    color: rgba(238, 238, 238, 0.3);
-                }
-
-                > td {
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    box-sizing: border-box;
-                    padding: 10px 0px;
-                    &.${c.type} {
-                        text-align: center;
-                        /* padding: 0 5px; */
-                        svg {
-                            vertical-align: middle;
-                            font-size: 1.5em;
-                            &.${c.small} {
-                                font-size: 1.25em;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-`

@@ -1,51 +1,34 @@
-import { css } from "@emotion/css"
-import { Button, Link, List, ListItem } from "@mui/material"
-import { Version } from "@renderer/Version"
-import { useCallback, useState } from "react"
+import { useState } from "react"
+import { Version } from "../Version"
 import { api } from "../services/api"
 
-// injectGlobalStyle()
-export function Tray() {
-    const [status, setStatus] = useState<string | undefined>()
+const btn = "block w-full cursor-pointer rounded px-4 py-2 text-center text-sm font-medium uppercase hover:bg-white/8"
 
-    const checkForUpdates = useCallback(async () => {
+/** The small window the tray icon opens. */
+export function Tray() {
+    const [status, setStatus] = useState<string>()
+
+    async function checkForUpdates() {
         const res = await api.checkForUpdates()
         setStatus(JSON.stringify(res))
-    }, [])
+    }
 
     return (
-        <div className={style}>
-            <List>
-                <ListItem>
-                    <Button fullWidth LinkComponent={Link} href="/" target="_blank" rel="noreferrer">
-                        Open
-                    </Button>
-                </ListItem>
-                <ListItem>
-                    <Button fullWidth onClick={() => api.appHide()}>
-                        Close
-                    </Button>
-                </ListItem>
-                <ListItem>
-                    <Button fullWidth onClick={() => api.appExit()}>
-                        Exit
-                    </Button>
-                </ListItem>
-                <ListItem>
-                    <Button fullWidth onClick={() => checkForUpdates()}>
-                        Check for updates
-                    </Button>
-                </ListItem>
-            </List>
-            <div>{status}</div>
+        <div className="flex flex-col gap-1 p-2 text-selection">
+            <a href="/" target="_blank" rel="noreferrer" className={btn}>
+                Open
+            </a>
+            <button type="button" className={btn} onClick={() => api.appHide()}>
+                Close
+            </button>
+            <button type="button" className={btn} onClick={() => api.appExit()}>
+                Exit
+            </button>
+            <button type="button" className={btn} onClick={() => void checkForUpdates()}>
+                Check for updates
+            </button>
+            <div className="text-fg">{status}</div>
             <Version />
         </div>
     )
 }
-
-// window.electron.ipcRenderer.send("ping")
-
-const style = css`
-    display: flex;
-    flex-direction: column;
-`

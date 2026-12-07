@@ -1,4 +1,3 @@
-import { css } from "@emotion/css"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router"
 import { ISorting } from "../../../shared/ISorting"
@@ -201,8 +200,8 @@ export function FileBrowser() {
     // }, [files])
 
     return (
-        <div className={style}>
-            <header className={style}>
+        <div>
+            <header className="sticky top-0 z-10 bg-surface">
                 <MainMenu
                     selectedFile={selectedFile}
                     req={req}
@@ -257,12 +256,3 @@ function getSortConfig(req: IListFilesReq): ISorting {
     }
     return cols
 }
-
-const style = css`
-    label: FileBrowser;
-    header {
-        position: sticky;
-        top: 0;
-        background-color: #111;
-    }
-`
