@@ -1,9 +1,12 @@
-﻿import { isWin } from "./isWin"
+import { isWin } from "./isWin"
 import { iterableFirst } from "./iterableFirst"
 import { iterableLast } from "./iterableLast"
 
 export class Selection<T> {
-    constructor(public ctx: { all: T[]; itemsOnScreen?: number; selected: Set<T> }) {}
+    ctx: { all: T[]; itemsOnScreen?: number; selected: Set<T> }
+    constructor(ctx: { all: T[]; itemsOnScreen?: number; selected: Set<T> }) {
+        this.ctx = ctx
+    }
     get all() {
         return this.ctx.all
     }
@@ -67,7 +70,7 @@ export class Selection<T> {
         // const ctrl = isWin ? e.ctrlKey : e.metaKey
         const shift = e.shiftKey
         const lastActive = this.lastSelected
-        let offset = 0
+        let offset: number
         const pageSize = this.ctx.itemsOnScreen ?? 1
         if (keyCode === "ArrowDown") offset = 1
         else if (keyCode === "ArrowUp") offset = -1
@@ -100,8 +103,7 @@ export class Selection<T> {
 
 function getSiblingOrEdge<T>(list: T[], item: T, offset: number) {
     if (!offset) return item
-    let index = list.indexOf(item)
-    const newIndex = (index += offset)
+    const newIndex = list.indexOf(item) + offset
     if (newIndex < 0 || newIndex >= list.length) {
         if (offset > 0) return list[list.length - 1]
         return list[0]

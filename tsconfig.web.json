@@ -10,15 +10,15 @@
     "compilerOptions": {
         "composite": true,
         "jsx": "react-jsx",
-        "baseUrl": ".",
         "paths": {
-            "@renderer/*": ["src/renderer/src/*"]
+            "@renderer/*": ["./src/renderer/src/*"]
         },
         "noImplicitAny": true,
         "noUnusedParameters": false,
         "noUnusedLocals": false,
         "noImplicitReturns": false,
         "noUncheckedIndexedAccess": true,
+        "erasableSyntaxOnly": true,
         "plugins": [
             {
                 "name": "@styled/typescript-styled-plugin",

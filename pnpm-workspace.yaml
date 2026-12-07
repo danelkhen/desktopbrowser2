@@ -1,6 +1,7 @@
 allowBuilds:
-  bufferutil: false
-  classic-level: false
-  electron: true
-  esbuild: true
+    bufferutil: false
+    classic-level: false
+    electron: true
+    electron-winstaller: false
+    esbuild: true
 nodeLinker: hoisted

@@ -8,6 +8,7 @@
         "noUnusedParameters": false,
         "noUnusedLocals": false,
         "noImplicitReturns": false,
-        "noUncheckedIndexedAccess": true
+        "noUncheckedIndexedAccess": true,
+        "erasableSyntaxOnly": true
     }
 }

@@ -27,7 +27,7 @@ export async function setupWebServer() {
         exp.use(proxy(config.ELECTRON_RENDERER_URL))
     } else {
         exp.use("/", express.static(join(__dirname, "../renderer")))
-        exp.get("/*", (req, res) => {
+        exp.get("/*splat", (req, res) => {
             res.sendFile(join(__dirname, "../renderer/index.html"))
         })
     }

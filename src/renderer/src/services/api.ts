@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Api, IWsApi, IWsApiCallbacks } from "../../../shared/Api"
 import { httpInvoke } from "../lib/getHttpInvoker"
 import { wsSetup } from "../lib/wsInvoke"

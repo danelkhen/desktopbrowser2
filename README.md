@@ -4,18 +4,17 @@ Web based file explorer, runs locally on your browser, designed for media deskto
 
 ## Features
 
-* Quick find
-* Sorting by any column(s)
-* Folder size calculation
-* Next / previous sibling folder navigation
-* Browser navigation and bookmarks
-* Columns: Name, Last Modified, Size, Extension
-* File/Folder operations: Delete
-
+- Quick find
+- Sorting by any column(s)
+- Folder size calculation
+- Next / previous sibling folder navigation
+- Browser navigation and bookmarks
+- Columns: Name, Last Modified, Size, Extension
+- File/Folder operations: Delete
 
 ## Recommended IDE Setup
 
--   [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
 
 ## Project Setup
 
@@ -43,5 +42,3 @@ $ npm run build:mac
 # For Linux
 $ npm run build:linux
 ```
-
-

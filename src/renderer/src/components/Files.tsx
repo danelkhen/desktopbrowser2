@@ -2,7 +2,7 @@ import { css, cx } from "@emotion/css"
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown"
 import ArrowDropUpIcon from "@mui/icons-material/ArrowDropUp"
 import React, { useCallback, useMemo } from "react"
-import { ISorting } from "src/shared/ISorting"
+import { ISorting } from "../../../shared/ISorting"
 import { IFile } from "../../../shared/IFile"
 import { calcItemsOnScreen } from "../hooks/calcItemsOnScreen"
 import { pageSize } from "../hooks/usePaging"
@@ -141,7 +141,6 @@ export function Files({
                                     key={key}
                                     className={cx(
                                         sorting[key] && c.sorted,
-                                        sorting[key] && `${c.sorted}-${Object.keys(sorting).indexOf(key)}`,
                                         sorting[key] === "asc" && c.asc,
                                         sorting[key] === "desc" && c.desc
                                     )}
@@ -173,11 +172,10 @@ export function Files({
                                     file.path === vlcStatus.path && vlcStatus.paused && c.paused,
                                     file.path === vlcStatus.path && vlcStatus.stopped && c.stopped,
                                     c.progress,
-                                    `pageIndex-${Math.floor(i / pageSize)}`,
                                     isFirstItemInPage(i) && c.firstItemInPage,
                                     isLastItemInPage(i) && c.lastItemInPage
                                 )}
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
                                 style={{ ...getFileProgressStyle(file) }}
                                 onMouseDown={e => onFileMouseDown(e, file)}
                                 onClick={e => onFileClick(e, file)}

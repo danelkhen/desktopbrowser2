@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client"
-import { RouterProvider } from "react-router-dom"
-import { router } from "./router"
+import { BrowserRouter } from "react-router"
+import { App } from "./App"
 import "@fontsource/roboto/300.css"
 import "@fontsource/roboto/400.css"
 import "@fontsource/roboto/500.css"
@@ -21,6 +21,8 @@ const root = createRoot(container)
 root.render(
     <ThemeProvider theme={darkTheme}>
         <CssBaseline />
-        <RouterProvider router={router} />
+        <BrowserRouter>
+            <App />
+        </BrowserRouter>
     </ThemeProvider>
 )

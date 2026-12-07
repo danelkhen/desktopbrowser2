@@ -33,8 +33,8 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - `src/main/` — Electron main process: app setup (`setup/`), the API (`api/`), SQLite storage (`db/`), helpers (`lib/`).
 - `src/preload/` — Electron preload script.
 - `src/renderer/` — React UI (Vite). Code is split by feature; helpers used by more than one feature go in `src/renderer/src/lib/`, one per file; shared UI components in `src/renderer/src/components/`.
-  - Styling is Tailwind only (no CSS-in-JS, no component library). The app is desktop/TV only: ignore mobile-first; design for wide screens with large, easily readable targets.
-  - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/src/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
+    - Styling is Tailwind only (no CSS-in-JS, no component library). The app is desktop/TV only: ignore mobile-first; design for wide screens with large, easily readable targets.
+    - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/src/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
 - `src/shared/` — types and code used by both main and renderer, one file per type.
 - Storage: SQLite in the app's userData folder (`desktopbrowser2.db`), accessed only through the `db` module.
 
@@ -50,6 +50,6 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 
 - Package manager is pnpm.
 - Prettier: no semicolons, 120 cols, **4 spaces**, es5 trailing commas, `arrowParens: avoid`. Run `pnpm format` after edits.
-- ESLint flat config (`eslint.config.js`), with `eslint-config-prettier` so lint never fights formatting.
+- ESLint flat config (`eslint.config.mjs`), with `eslint-config-prettier` so lint never fights formatting.
 - TypeScript is pinned to `~6.0` because typescript-eslint does not support TS 7 yet. Don't bump it until it does.
 - Use only erasable TS syntax (`erasableSyntaxOnly`): no enums, namespaces or parameter properties.

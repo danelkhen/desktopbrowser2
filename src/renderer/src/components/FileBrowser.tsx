@@ -1,13 +1,13 @@
 import { css } from "@emotion/css"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useLoaderData, useLocation, useNavigate } from "react-router-dom"
-import { ISorting } from "src/shared/ISorting"
+import { useNavigate } from "react-router"
+import { ISorting } from "../../../shared/ISorting"
 import { Column } from "../../../shared/Column"
 import { IFile } from "../../../shared/IFile"
 import { IListFilesReq } from "../../../shared/IListFilesReq"
-import { IListFilesRes } from "../../../shared/IListFilesRes"
 import { isExecutable } from "../../../shared/isMediaFile"
 import { pageSize, usePaging } from "../hooks/usePaging"
+import { useListFiles } from "../hooks/useListFiles"
 import { useSearch } from "../hooks/useSearch"
 import { useSelection } from "../hooks/useSelection"
 import { api } from "../services/api"
@@ -23,12 +23,11 @@ const descendingFirstColumns = [Column.size, Column.modified] as string[]
 
 export function FileBrowser() {
     const req = useReq()
-    const res = useLoaderData() as IListFilesRes
+    const { res, reload } = useListFiles(req)
     console.log("FileBrowser render", { req, res })
     const [searchText, setSearchText] = useState("")
-    const [path, setPath] = useState("")
+    const [path, setPath] = useState(req.path ?? "")
 
-    const location = useLocation()
     const pageIndex = (req.page ?? 1) - 1
     // const [pageIndex, setPageIndex] = useState(0)
     // const [pageIndexInView, setPageIndexInView] = useState(0)
@@ -57,7 +56,7 @@ export function FileBrowser() {
             const newUrl = getNavUrl(v)
             if (prevUrl === newUrl) return
             console.log("navigateToReq", newUrl)
-            navigate?.(newUrl)
+            void navigate(newUrl)
         },
         [getNavUrl, navigate, req]
     )
@@ -169,9 +168,11 @@ export function FileBrowser() {
     //     return () => window.removeEventListener("scrollend", handler)
     // }, [totalPages])
 
-    useEffect(() => {
+    const [prevReqPath, setPrevReqPath] = useState(req.path)
+    if (req.path !== prevReqPath) {
+        setPrevReqPath(req.path)
         setPath(req.path ?? "")
-    }, [req.path])
+    }
 
     const { selectedFiles, setSelectedFiles } = useSelection({
         res,
@@ -209,7 +210,7 @@ export function FileBrowser() {
                     totalPages={totalPages}
                     pageIndex={pageIndex}
                     setPageIndex={setPageIndex}
-                    reloadFiles={() => navigate({ ...location }, { replace: true, preventScrollReset: true })}
+                    reloadFiles={reload}
                     isSortedBy={isSortedBy}
                     getNavUrl={getNavUrl}
                     getSortBy={getSortBy}

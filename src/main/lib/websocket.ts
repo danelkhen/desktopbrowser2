@@ -61,12 +61,11 @@ export function setupWebsockets(server: http.Server, onClient: (client: IWsClien
     })
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function isIterable(obj: any): obj is Iterable<unknown> {
     if (obj === null) return false
     return typeof obj[Symbol.iterator] === "function"
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 export function isAsyncIterable(obj: any): obj is AsyncIterable<unknown> {
     if (obj === null) return false
     return typeof obj[Symbol.asyncIterator] === "function"

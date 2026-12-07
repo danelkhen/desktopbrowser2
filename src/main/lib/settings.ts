@@ -10,7 +10,7 @@ export interface Settings {
 export async function loadSettings() {
     try {
         return JSON.parse(await fs.readFile(settingsFile, "utf-8")) as Settings
-    } catch (e) {
+    } catch {
         return null
     }
 }

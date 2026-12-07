@@ -14,7 +14,6 @@ export async function* iterateEvent<T>(on: EventMutator<T>, off: EventMutator<T>
     on(handler)
     try {
         while (queue.length > 0) {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
             const p = queue.shift()!
             const item = await p
             yield item

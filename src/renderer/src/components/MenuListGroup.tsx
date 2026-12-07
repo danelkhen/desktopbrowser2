@@ -1,5 +1,5 @@
 import { Menu, MenuItem, MenuItemProps, MenuList } from "@mui/material"
-import React, { ReactNode, useEffect, useState } from "react"
+import React, { ReactNode, useState } from "react"
 
 export function MenuListGroup({
     header,
@@ -17,10 +17,8 @@ export function MenuListGroup({
     className?: string
     group?: boolean
 }) {
-    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
-    useEffect(() => {
-        if (!group) setAnchorEl(null)
-    }, [group])
+    const [anchor, setAnchorEl] = useState<null | HTMLElement>(null)
+    const anchorEl = group ? anchor : null
 
     return group ? (
         <MenuList className={className}>

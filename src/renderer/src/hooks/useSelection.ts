@@ -8,13 +8,10 @@ import { getSelectedFiles } from "../services/getSelectedFiles"
 import { calcItemsOnScreen } from "./calcItemsOnScreen"
 
 export function useSelection({ res }: { readonly res: IListFilesRes }) {
-    const [_selectedFiles, _setSelectedFiles] = useState<IFile[] | null>(null)
-    useEffect(() => {
-        if (!res) return
-        _setSelectedFiles(null)
-    }, [res])
+    // Selection made in the UI, for the response it was made on; a new response starts from its saved selection.
+    const [chosen, setChosen] = useState<{ res: IListFilesRes; files: IFile[] } | null>(null)
     const initialSelectedFiles = useMemo(() => getSelectedFiles(res), [res])
-    const selectedFiles = _selectedFiles ?? initialSelectedFiles
+    const selectedFiles = chosen?.res === res ? chosen.files : initialSelectedFiles
     const selectedFile = selectedFiles[selectedFiles.length - 1]
 
     const setSelectedFiles = useCallback(
@@ -24,10 +21,10 @@ export function useSelection({ res }: { readonly res: IListFilesRes }) {
             }
             const selectedFile = selectedFiles[selectedFiles.length - 1]
             console.log("saveSelectionAndSetSelectedItems", res.file.name, selectedFile?.name)
-            _setSelectedFiles(Array.from(selectedFiles))
+            setChosen({ res, files: Array.from(selectedFiles) })
             void setFolderSelection(res.file.name, selectedFile?.name ?? null)
         },
-        [res.file?.name]
+        [res]
     )
 
     // Keyboard selection
