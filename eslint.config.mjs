@@ -7,9 +7,9 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default defineConfig([
-    globalIgnores(["out", "dist", "scratch"]),
+    globalIgnores([".vite", "out", "scratch"]),
     {
-        files: ["**/*.{ts,tsx}"],
+        files: ["**/*.{ts,tsx,mts}"],
         extends: [js.configs.recommended, tseslint.configs.recommended, prettier],
         languageOptions: {
             ecmaVersion: 2023,
@@ -24,7 +24,7 @@ export default defineConfig([
         },
     },
     {
-        files: ["src/main/**/*.ts", "src/preload/**/*.ts", "*.config.ts"],
+        files: ["src/main/**/*.ts", "src/preload/**/*.ts", "*.mts"],
         languageOptions: { globals: globals.node },
     },
     {

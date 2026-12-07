@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { IFile } from "../../shared/IFile"
+import { IListFilesRes } from "../../shared/IListFilesRes"
+import { createSelection } from "../lib/createSelection"
+import { api } from "../services/api"
+import { getSelectedFiles } from "../services/getSelectedFiles"
+import { calcItemsOnScreen } from "./calcItemsOnScreen"
+
+export function useSelection({ res }: { readonly res: IListFilesRes }) {
+    const [chosen, setChosen] = useState<{ res: IListFilesRes; files: IFile[] } | null>(null)
+    const initialSelectedFiles = useMemo(() => getSelectedFiles(res), [res])
+    const selectedFiles = chosen?.res === res ? chosen.files : initialSelectedFiles
+    const selectedFile = selectedFiles[selectedFiles.length - 1]
+
+    const setSelectedFiles = useCallback(
+        async (selectedFiles: IFile[]) => {
+            if (!res?.file?.name) {
+                return
+            }
+            const selectedFile = selectedFiles[selectedFiles.length - 1]
+            console.log("saveSelectionAndSetSelectedItems", res.file.name, selectedFile?.name)
+            setChosen({ res, files: Array.from(selectedFiles) })
+            void setFolderSelection(res.file.name, selectedFile?.name ?? null)
+        },
+        [res]
+    )
+
+    // Keyboard selection
+    useEffect(() => {
+        function Win_keydown(e: KeyboardEvent): void {
+            if (e.defaultPrevented) return
+            const itemsOnScreen = calcItemsOnScreen(document.querySelector("[data-file-row]"))
+            const selection = createSelection<IFile>({
+                all: res?.files ?? [],
+                selected: new Set(selectedFiles),
+                itemsOnScreen,
+            })
+            const target = e.target as HTMLElement
+            if (target.matches("input:not(#tbQuickFind),select")) return
+            ;(document.querySelector("#tbQuickFind") as HTMLElement).focus()
+            const newSelection = selection.keyDown(e)
+            if (newSelection === selection) return
+            void setSelectedFiles(Array.from(newSelection.selected))
+        }
+        window.addEventListener("keydown", Win_keydown)
+        return () => window.removeEventListener("keydown", Win_keydown)
+    }, [res?.files, selectedFiles, setSelectedFiles])
+
+    return { selectedFile, setSelectedFiles, selectedFiles }
+}
+
+export function scrollToSelection() {
+    const container = document.documentElement
+    const el = document.querySelector<HTMLElement>("[data-selected]")
+    if (!el) return
+    console.log("scrollIntoView", { scrollTop: container.scrollTop, el })
+    el.scrollIntoView({ block: "center" })
+}
+
+async function setFolderSelection(key: string, value: string | null) {
+    if (!value) {
+        await api.deleteFolderSelection({ key })
+        return
+    }
+    await api.saveFolderSelection({ key, value })
+}

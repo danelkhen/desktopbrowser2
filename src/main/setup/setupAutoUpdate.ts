@@ -1,40 +1,33 @@
-import { app } from "electron"
-import log from "electron-log/main"
-import { autoUpdater } from "electron-updater"
+import { BrowserWindow, autoUpdater } from "electron"
+import { UpdateSourceType, updateElectronApp } from "update-electron-app"
+import { githubRepo } from "../consts"
+import { canAutoUpdate } from "../lib/canAutoUpdate"
 import { logger } from "../lib/logger"
-import { showMainWindow } from "./setupMainWindow"
 
-/** Checks GitHub releases for a new version once the app is ready, showing its progress in the main window. */
+/**
+ * Checks GitHub releases for a new version through update.electronjs.org now and every 10 minutes, asking to restart
+ * once one is downloaded. Its progress shows in the tray window (`Version`).
+ */
 export function setupAutoUpdate() {
-    autoUpdater.logger = log
+    if (!canAutoUpdate()) {
+        logger.info("Auto-update is off: not a packaged Windows or macOS app")
+        return
+    }
 
-    async function sendStatusToWindow(text: string) {
+    function send(text: string) {
         logger.info(`Auto-update: ${text}`)
-        const win = await showMainWindow()
-        win.webContents.send("message", text)
+        for (const win of BrowserWindow.getAllWindows()) {
+            win.webContents.send("message", text)
+        }
     }
+    autoUpdater.on("checking-for-update", () => send("Checking for update..."))
+    autoUpdater.on("update-available", () => send("Update available, downloading..."))
+    autoUpdater.on("update-not-available", () => send("Up to date."))
+    autoUpdater.on("update-downloaded", (_e, _notes, name) => send(`Update ${name} downloaded.`))
+    autoUpdater.on("error", err => send(`Update failed: ${err.message}`))
 
-    autoUpdater.on("checking-for-update", () => void sendStatusToWindow("Checking for update..."))
-    autoUpdater.on("update-available", () => void sendStatusToWindow("Update available."))
-    autoUpdater.on("update-not-available", () => void sendStatusToWindow("Update not available."))
-    autoUpdater.on("error", err => void sendStatusToWindow(`Error in auto-updater. ${err}`))
-    autoUpdater.on("download-progress", t => {
-        void sendStatusToWindow(
-            `Download speed: ${t.bytesPerSecond} - Downloaded ${t.percent}% (${t.transferred}/${t.total})`
-        )
+    updateElectronApp({
+        updateSource: { type: UpdateSourceType.ElectronPublicUpdateService, repo: githubRepo },
+        logger: { ...logger, log: logger.info },
     })
-    autoUpdater.on("update-downloaded", async () => {
-        await sendStatusToWindow("Update downloaded")
-        if (process.platform === "darwin") return
-        await sendStatusToWindow("Quitting and installing...")
-        autoUpdater.quitAndInstall(true, true)
-    })
-
-    async function check() {
-        await app.whenReady()
-        await sendStatusToWindow(app.getVersion())
-        const res = await autoUpdater.checkForUpdatesAndNotify()
-        await sendStatusToWindow(JSON.stringify(res || "no res"))
-    }
-    void check()
 }

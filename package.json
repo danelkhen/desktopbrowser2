@@ -1,40 +1,42 @@
 {
     "name": "desktopbrowser2",
     "version": "1.0.40",
-    "description": "An Electron application with React and TypeScript",
-    "main": "./out/main/main.js",
-    "author": "example.com",
-    "homepage": "https://electron-vite.org",
+    "description": "File browser for media desktops: browse TV and movie folders, play in VLC",
+    "main": ".vite/build/main.cjs",
+    "author": "Dan-el Khen",
+    "homepage": "https://github.com/danelkhen/desktopbrowser2",
     "packageManager": "pnpm@12.26.0",
     "engines": {
         "node": ">=26"
     },
     "scripts": {
-        "bump": "pnpm version patch && git push --follow-tags",
-        "format": "prettier --write .",
+        "start": "electron-forge start",
+        "package": "electron-forge package",
+        "make": "electron-forge make",
+        "publish": "electron-forge publish",
+        "typecheck": "tsc --noEmit",
         "lint": "eslint .",
-        "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
-        "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
-        "typecheck": "pnpm typecheck:node && pnpm typecheck:web",
-        "start": "electron-vite preview",
-        "dev": "electron-vite dev",
-        "build": "pnpm typecheck && electron-vite build",
-        "build:unpack": "pnpm build && electron-builder --dir",
-        "build:win": "pnpm build && electron-builder --win",
-        "build:mac": "electron-vite build && electron-builder --mac",
-        "build:linux": "electron-vite build && electron-builder --linux",
+        "format": "prettier --write .",
         "format:check": "prettier --check .",
+        "bump": "pnpm version patch && git push --follow-tags",
         "postinstall": "node node_modules/electron/install.js"
     },
     "dependencies": {
-        "@electron-toolkit/preload": "^3.0.2",
-        "@electron-toolkit/utils": "^4.0.0",
         "electron-log": "^5.4.4",
-        "electron-updater": "^6.8.11",
-        "level": "^10.0.0"
+        "level": "^10.0.0",
+        "update-electron-app": "^3.3.0"
     },
     "devDependencies": {
-        "@electron-toolkit/tsconfig": "^2.0.0",
+        "@electron-forge/cli": "^8.0.1",
+        "@electron-forge/maker-deb": "^8.0.1",
+        "@electron-forge/maker-rpm": "^8.0.1",
+        "@electron-forge/maker-squirrel": "^8.0.1",
+        "@electron-forge/maker-zip": "^8.0.1",
+        "@electron-forge/plugin-fuses": "^8.0.1",
+        "@electron-forge/plugin-vite": "^8.0.1",
+        "@electron-forge/publisher-github": "^8.0.1",
+        "@electron-forge/shared-types": "^8.0.1",
+        "@electron/fuses": "^2.1.3",
         "@eslint/js": "^10.0.1",
         "@tailwindcss/vite": "^4.3.5",
         "@types/express": "^5.0.6",
@@ -46,8 +48,6 @@
         "@vitejs/plugin-react": "^6.3.1",
         "date-fns": "^4.4.0",
         "electron": "^45.6.1",
-        "electron-builder": "^26.18.0",
-        "electron-vite": "^6.0.0",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.9",
         "eslint-plugin-react-hooks": "^7.1.1",
@@ -69,5 +69,6 @@
         "typescript-eslint": "^8.74.0",
         "vite": "^8.4.1",
         "ws": "^8.23.1"
-    }
+    },
+    "repository": "github:danelkhen/desktopbrowser2"
 }

@@ -1,6 +1,7 @@
-import { BrowserWindow, app, shell } from "electron"
+import { BrowserWindow, app, autoUpdater, shell } from "electron"
+import { serverPort } from "../consts"
+import { canAutoUpdate } from "../lib/canAutoUpdate"
 import { logger } from "../lib/logger"
-import { autoUpdater } from "electron-updater"
 import fs from "fs/promises"
 import path from "path"
 import url from "url"
@@ -143,14 +144,16 @@ export const api: Api = {
         win?.webContents.openDevTools({ mode: "detach" })
     },
     appOpen: () => {
-        return shell.openExternal("http://localhost:7779")
+        return shell.openExternal(`http://localhost:${serverPort}`)
     },
     appExit: async () => {
         return app.quit()
     },
     checkForUpdates: async () => {
-        const res = await autoUpdater.checkForUpdatesAndNotify()
-        return res
+        if (!canAutoUpdate()) return "Updates are only checked in a packaged Windows or macOS app."
+        // Progress is sent to the tray window as it happens (setupAutoUpdate).
+        autoUpdater.checkForUpdates()
+        return "Checking for updates..."
     },
     appGetVersion: async () => {
         return app.getVersion()

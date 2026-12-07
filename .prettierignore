@@ -1,5 +1,3 @@
+.vite
 out
-dist
 pnpm-lock.yaml
-LICENSE.md
-src/renderer/src/assets

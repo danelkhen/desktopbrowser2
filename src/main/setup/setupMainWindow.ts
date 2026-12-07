@@ -1,8 +1,8 @@
 import { BrowserWindow, app, shell } from "electron"
 import path from "path"
-import icon from "../../../resources/icon.png?asset"
-import { baseUrl } from "../config"
+import { baseUrl } from "../consts"
 import { logger } from "../lib/logger"
+import { resourcePath } from "../lib/resourcePath"
 
 let quitting = false
 
@@ -13,10 +13,9 @@ let quitting = false
 export async function setupMainWindow() {
     const win = new BrowserWindow({
         autoHideMenuBar: true,
-        ...(process.platform === "linux" ? { icon } : {}),
+        ...(process.platform === "linux" ? { icon: resourcePath("icon.png") } : {}),
         webPreferences: {
-            preload: path.join(__dirname, "../preload/preload.js"),
-            sandbox: false,
+            preload: path.join(__dirname, "preload.cjs"),
         },
         width: 300,
         height: 300,

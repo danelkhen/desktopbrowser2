@@ -1,15 +1,12 @@
 import express from "express"
 import proxy from "express-http-proxy"
 import http from "http"
-import { join } from "path"
 import { api } from "../api/api"
 import { createWsApi } from "../api/createWsApi"
-import { config } from "../config"
+import { devServerUrl, rendererDir, serverPort } from "../consts"
 import { handleServiceRequest } from "../lib/handleServiceRequest"
 import { logger } from "../lib/logger"
 import { setupWebsockets } from "../lib/setupWebsockets"
-
-const port = 7779
 
 /**
  * The app's web server on localhost: the API (`/api/<function>`, and a WebSocket at `/api` for VLC status) and the
@@ -22,12 +19,11 @@ export async function setupWebServer() {
     exp.use(express.json())
     exp.use("/api/:action", handleServiceRequest(api))
 
-    const rendererDir = join(__dirname, "../renderer")
-    if (config.dev && config.ELECTRON_RENDERER_URL) {
-        exp.use(proxy(config.ELECTRON_RENDERER_URL))
+    if (devServerUrl) {
+        exp.use(proxy(devServerUrl))
     } else {
         exp.use("/", express.static(rendererDir))
-        exp.get("/*splat", (_req, res) => res.sendFile(join(rendererDir, "index.html")))
+        exp.get("/*splat", (_req, res) => res.sendFile("index.html", { root: rendererDir }))
     }
 
     const server = http.createServer(exp)
@@ -39,6 +35,6 @@ export async function setupWebServer() {
         socket.destroy = () => client.destroy()
     })
 
-    await new Promise<void>(resolve => server.listen(port, resolve))
-    logger.info(`Server started: http://localhost:${port}`)
+    await new Promise<void>(resolve => server.listen(serverPort, resolve))
+    logger.info(`Server started: http://localhost:${serverPort}`)
 }

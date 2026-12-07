@@ -1,9 +1,9 @@
-import { electronApp, is } from "@electron-toolkit/utils"
 import { app } from "electron"
 import log from "electron-log/main"
-import { baseUrl } from "./config"
+import { baseUrl, userDataDir } from "./consts"
 import { db, levelDbDir } from "./db/db"
 import { importLevelDb } from "./db/importLevelDb"
+import { handleSquirrelEvent } from "./lib/handleSquirrelEvent"
 import { logger } from "./lib/logger"
 import { setupAutoStart } from "./setup/setupAutoStart"
 import { setupAutoUpdate } from "./setup/setupAutoUpdate"
@@ -15,10 +15,12 @@ import { setupTray } from "./setup/setupTray"
 import { setupWebServer } from "./setup/setupWebServer"
 
 async function start() {
+    if (handleSquirrelEvent()) return
+    app.setPath("userData", userDataDir)
     await app.whenReady()
-    electronApp.setAppUserModelId("danelkhen.desktopbrowser2")
+    app.setAppUserModelId("danelkhen.desktopbrowser2")
     log.initialize()
-    logger.info(`Starting ${app.getVersion()} at ${baseUrl}${is.dev ? " (dev)" : ""}`)
+    logger.info(`Starting ${app.getVersion()} at ${baseUrl}${app.isPackaged ? "" : " (dev)"}`)
 
     if (!setupSingleInstance()) return
     setupAutoStart()

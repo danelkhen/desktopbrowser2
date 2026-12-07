@@ -8,9 +8,9 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - Do not create git branches without explicit approval.
 - Do not add npm packages (dependencies or devDependencies) without explicit approval. Propose the package and why first.
 - Ad-hoc scripts (checks, experiments, one-off tasks) are written in TypeScript or JavaScript, not Python or long inline shell, and saved in `scratch/` (gitignored) for reference. Run them with `node scratch/<name>.ts`.
-- Filenames must match their main export exactly, including case: `createDb.ts` exports `createDb`, `api.ts` exports `api`. Entry points (`main.ts`, `main.tsx`) and tool configs are exempt. Exception: small related exports can share a file named in lowercase after their area; a lowercase name marks such a file. Many small ones of a kind get a folder, a file each, instead (e.g. `src/renderer/src/icons/`).
+- Filenames must match their main export exactly, including case: `createDb.ts` exports `createDb`, `api.ts` exports `api`. Entry points (`main.ts`, `main.tsx`) and tool configs are exempt. Exception: small related exports can share a file named in lowercase after their area; a lowercase name marks such a file. Many small ones of a kind get a folder, a file each, instead (e.g. `src/renderer/icons/`).
 - Constants are camelCase like every other name (`refreshMs`, `maxLevel`), never UPPER_CASE.
-- Class names are put together with `cx` (`src/renderer/src/lib/cx.ts`), never by building a string: `className={cx("rounded-md p-1.5", selected && "bg-accent", className)}`, not a template string or `+`. A class list that would run a line past 120 columns is split into several strings, grouped by what they do (layout and box first, then text, then interaction and states such as `cursor-pointer hover:… disabled:…`).
+- Class names are put together with `cx` (`src/renderer/lib/cx.ts`), never by building a string: `className={cx("rounded-md p-1.5", selected && "bg-accent", className)}`, not a template string or `+`. A class list that would run a line past 120 columns is split into several strings, grouped by what they do (layout and box first, then text, then interaction and states such as `cursor-pointer hover:… disabled:…`).
 - Per folder, constants go in `consts.ts` and types/interfaces in `types.ts`, separate from the implementation files. A constant used by only one file stays in that file as a private (non-exported) const instead. Exception: a type together with its own helpers (factory, type guard) lives in a file named after the type.
 - Functional style: prefer factory functions with closures (`createDb()` returning an object of functions) over classes. Derive the type from the factory, e.g. `export type Db = ReturnType<typeof createDb>`.
 - Returned objects: a function that returns an object literal gets a named type for it (in the folder's `types.ts`), and each return builds a typed const, e.g. `const x: ListFilesRes = { ... }` then `return x`; the function then needs no return type. No inline annotations, no `as const` in place of a type, and every path returns the same type. Factories are exempt: they return their object of functions directly, typed through `ReturnType`.
@@ -25,30 +25,36 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - Options: a function's settings go in one options object, never bare positional values, destructured in the signature (`{ vlc }: { vlc?: boolean } = {}`); named `opts` only when the function needs it whole. Boolean options are optional, false by default and never passed as `false`.
 - Simple types over clever ones: prefer a plain cast to type machinery added only to make a type exact; say in a comment when the cast can be wrong.
 - No header/banner comments at the top of files. Document with JSDoc on members. Inline comments are fine when they explain something non-obvious. No commented-out code.
-- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exception is `src/renderer/index.html`, which Vite requires.
+- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exception is the root `index.html`, which Vite requires.
 - Logging: main-process code logs through `logger` (`src/main/lib/logger.ts`, a wrapper around electron-log), never `console`. The message reads well on its own, with its details in it.
 
 ## Structure
 
+Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers, publishing, fuses), `vite.main.config.mts`, `vite.preload.config.mts`, `vite.renderer.config.mts`, the renderer's `index.html` at the root. Forge builds into `.vite/` and packages into `out/`.
+
 - `src/main/` — Electron main process: app setup (`setup/`), the API (`api/`), SQLite storage (`db/`), helpers (`lib/`).
-- `src/preload/` — Electron preload script.
-- `src/renderer/` — React UI (Vite). Code is split by feature; helpers used by more than one feature go in `src/renderer/src/lib/`, one per file; shared UI components in `src/renderer/src/components/`.
+- `src/preload/` — Electron preload script; what it gives the page is `window.electron` (`ElectronBridge`).
+- `resources/` — files the main process loads at runtime (tray icon, …), packaged as an extra resource; find them with `resourcePath`. `build/` holds the app icons.
+- `src/renderer/` — React UI (Vite). Code is split by feature; helpers used by more than one feature go in `src/renderer/lib/`, one per file; shared UI components in `src/renderer/components/`.
     - Styling is Tailwind only (no CSS-in-JS, no component library). The app is desktop/TV only: ignore mobile-first; design for wide screens with large, easily readable targets.
-    - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/src/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
+    - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
 - `src/shared/` — types and code used by both main and renderer, one file per type.
-- Storage: SQLite in the app's userData folder (`desktopbrowser2.db`), accessed only through the `db` module.
+- Storage: SQLite in the app's userData folder (`desktopbrowser2.db`), accessed only through the `db` module. `USER_DATA_DIR` points the app at another data folder, for trying things without touching the real data (`USER_DATA_DIR=scratch/data pnpm start`).
+- The main process is bundled by Vite and only `.vite/` is packaged, so runtime dependencies must be bundleable. A native one must be external (`vite.main.config.mts`) and listed in `externals` (`forge.config.mts`), which copies it into the package.
+- Updates: `update-electron-app` through update.electronjs.org from GitHub releases (Squirrel; Windows, and macOS only when signed).
 
 ## Commands
 
 - `pnpm install` — install deps
-- `pnpm dev` — run the app in dev mode
-- `pnpm build` — typecheck + build
-- `pnpm build:mac` / `pnpm build:win` — package the app
+- `pnpm start` — run the app in dev mode (Forge with Vite's dev server)
+- `pnpm package` — build and package the app into `out/`
+- `pnpm make` — package and make the installers (Squirrel on Windows, ZIP on macOS, deb/rpm on Linux)
+- `pnpm run publish` — make and publish a GitHub release (CI does this for `v*` tags; `pnpm bump` pushes one)
 - `pnpm typecheck` / `pnpm lint` / `pnpm format`
 
 ## Conventions
 
-- Package manager is pnpm.
+- Package manager is pnpm, with `nodeLinker: hoisted` (Forge needs a flat node_modules).
 - Prettier: no semicolons, 120 cols, **4 spaces**, es5 trailing commas, `arrowParens: avoid`. Run `pnpm format` after edits.
 - ESLint flat config (`eslint.config.mjs`), with `eslint-config-prettier` so lint never fights formatting.
 - TypeScript is pinned to `~6.0` because typescript-eslint does not support TS 7 yet. Don't bump it until it does.

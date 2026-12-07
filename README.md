@@ -16,7 +16,7 @@ Web based file explorer for media desktops: browse TV and movie folders from a b
 
 ## Stack
 
-Electron, electron-vite, React, Tailwind CSS, react-router, Express, SQLite (Node's built-in `node:sqlite`).
+Electron (Electron Forge with Vite), React, Tailwind CSS, react-router, Express, SQLite (Node's built-in `node:sqlite`).
 
 Data is kept in `desktopbrowser2.db` in the app's userData folder. Versions before the SQLite switch kept a LevelDB folder (`db.level`); it's imported once on first start and renamed to `db.level.migrated`.
 
@@ -26,18 +26,21 @@ Requires Node 26 and pnpm.
 
 ```bash
 pnpm install
-pnpm dev          # run in dev mode
-pnpm build        # typecheck + build
+pnpm start        # run in dev mode
+pnpm typecheck
 pnpm lint
 pnpm format
 ```
 
-## Packaging
+`USER_DATA_DIR=scratch/data pnpm start` runs with a separate data folder.
+
+## Packaging and releases
 
 ```bash
-pnpm build:mac
-pnpm build:win
-pnpm build:linux
+pnpm package      # package into out/
+pnpm make         # installers: Squirrel (Windows), ZIP (macOS), deb/rpm (Linux)
 ```
 
-Pushing a `v*.*.*` tag (`pnpm bump`) builds the macOS and Windows releases on GitHub Actions.
+`pnpm bump` tags a new version; GitHub Actions then builds and publishes the macOS and Windows release. Installed apps update themselves from GitHub releases through update.electronjs.org (Windows; macOS needs a signed build).
+
+Versions up to 1.0.40 were NSIS installers that can't update to the Squirrel-based releases: uninstall the old version and install the new one once. The data folder is kept.

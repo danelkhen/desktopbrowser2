@@ -1,13 +1,18 @@
-import { optimizer } from "@electron-toolkit/utils"
 import { app } from "electron"
 
-/**
- * Default open or close DevTools by F12 in development
- * and ignore CommandOrControl + R in production.
- * see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
- **/
+/** In development F12 toggles DevTools; in a build Ctrl/Cmd+R doesn't reload the page. */
 export function setupShortcuts() {
-    app.on("browser-window-created", (_, window) => {
-        optimizer.watchWindowShortcuts(window)
+    app.on("browser-window-created", (_e, win) => {
+        win.webContents.on("before-input-event", (event, input) => {
+            if (input.type !== "keyDown") return
+            if (!app.isPackaged && input.code === "F12") {
+                win.webContents.toggleDevTools()
+                event.preventDefault()
+                return
+            }
+            if (app.isPackaged && input.code === "KeyR" && (input.control || input.meta)) {
+                event.preventDefault()
+            }
+        })
     })
 }

@@ -1,10 +1,24 @@
-import { electronAPI } from "@electron-toolkit/preload"
-import { contextBridge } from "electron"
+import { contextBridge, ipcRenderer, IpcRendererEvent } from "electron"
 
-// Expose Electron's API to the page through contextBridge when the context is isolated, else as a plain global.
-if (process.contextIsolated) {
-    contextBridge.exposeInMainWorld("electron", electronAPI)
-} else {
-    // @ts-expect-error (declared in preload.d.ts)
-    window.electron = electronAPI
+/** What the preload script gives the page, as `window.electron`. */
+const bridge = {
+    /** Calls `handler` with each update message the main process sends, until the returned function is called. */
+    onMessage: (handler: (text: string) => void) => {
+        const listener = (_e: IpcRendererEvent, text: string) => handler(text)
+        ipcRenderer.on("message", listener)
+        return () => {
+            ipcRenderer.removeListener("message", listener)
+        }
+    },
+}
+
+export type ElectronBridge = typeof bridge
+
+contextBridge.exposeInMainWorld("electron", bridge)
+
+declare global {
+    interface Window {
+        /** The preload script's API; missing when the page is opened in a browser. */
+        electron?: ElectronBridge
+    }
 }
