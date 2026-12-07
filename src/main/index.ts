@@ -2,7 +2,8 @@ import { electronApp, is } from "@electron-toolkit/utils"
 import { app } from "electron"
 import log from "electron-log/main"
 import { baseUrl } from "./config"
-import { migrateDb } from "./migrateDb"
+import { db, levelDbDir } from "./db/db"
+import { importLevelDb } from "./db/importLevelDb"
 import { setupAutoStart } from "./setup/setupAutoStart"
 import { setupAutoUpdate } from "./setup/setupAutoUpdate"
 import { setupDock } from "./setup/setupDock"
@@ -27,7 +28,7 @@ void app.whenReady().then(async () => {
     // Menu.setApplicationMenu(menu)
 
     setupShortcuts()
-    await migrateDb()
+    await importLevelDb({ db, dir: levelDbDir })
     await setupWebServer()
     await setupMainWindow()
     await setupTray()

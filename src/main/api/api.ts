@@ -11,7 +11,7 @@ import { IListFilesRes } from "../../shared/IListFilesRes"
 import { isMediaFile, isSubtitlesFile } from "../../shared/isMediaFile"
 import { VlcPlaylistNode, VlcStatus } from "../../shared/vlc"
 import { connectOrOpenVlc, connectToVlc, vlcAddSubtitles, vlcPlay } from "../lib/vlc"
-import { db } from "../services"
+import { db } from "../db/db"
 import { applyPaging } from "./applyPaging"
 import { applyFiltersAndSorting, applySelectionFiltersAndFolderSizes } from "./applyRequest"
 import { getFile } from "./getFile"
@@ -48,10 +48,10 @@ export const api: Api = {
         return res
     },
     saveFolderSelection: async req => {
-        await db.folderSelection.put(req.key, req.value)
+        db.saveFolderSelection({ folder: req.key, file: req.value })
     },
     deleteFolderSelection: async ({ key }) => {
-        await db.folderSelection.del(key)
+        db.deleteFolderSelection(key)
     },
     listFiles: async req => {
         if (!req.path) {
@@ -84,7 +84,7 @@ export const api: Api = {
             files = await applyFiltersAndSorting(files, req)
         }
         const contextFiles = [parent, next, prev, file, ...files].filter(t => !!t) as IFile[]
-        const selections = await db.getFolderSelections(contextFiles.map(t => t!.name))
+        const selections = db.getFolderSelections(contextFiles.map(t => t!.name))
         files = await applySelectionFiltersAndFolderSizes(files, req, selections)
         files = applyPaging(files, req)
 
