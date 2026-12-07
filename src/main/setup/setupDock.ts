@@ -1,17 +1,10 @@
 import { app } from "electron"
-import log from "electron-log/main"
 
-export async function setupDock() {
+/** On macOS, shows the app in the Dock only while its window is shown. */
+export function setupDock() {
     const { dock } = app
     if (!dock) return
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    app.on("show-window" as any, async () => {
-        log.info("show-window")
-        await dock.show()
-    })
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    app.on("hide-window" as any, () => {
-        log.info("hide-window")
-        dock.hide()
-    })
+    // "show-window" and "hide-window" are the app's own events (setupMainWindow), which Electron's types don't know.
+    app.on("show-window" as "ready", () => void dock.show())
+    app.on("hide-window" as "ready", () => dock.hide())
 }

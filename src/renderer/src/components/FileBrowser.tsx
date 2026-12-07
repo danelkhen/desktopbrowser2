@@ -28,9 +28,6 @@ export function FileBrowser() {
     const [path, setPath] = useState(req.path ?? "")
 
     const pageIndex = (req.page ?? 1) - 1
-    // const [pageIndex, setPageIndex] = useState(0)
-    // const [pageIndexInView, setPageIndexInView] = useState(0)
-    // const pageIndex = _pageIndex !== null ? _pageIndex : pageIndexInView
 
     useEffect(() => {
         return () => {
@@ -127,45 +124,9 @@ export function FileBrowser() {
 
     const totalPages = Math.ceil(files.length / pageSize)
 
-    // useEffect(() => {
-    //     if (!files) return
-    //     setPageIndex(0)
-    // }, [files])
-
     files = usePaging(files, {
         pageIndex,
     })
-    // files = useShowMore(files, {
-    //     _pageIndex,
-    //     pageIndex,
-    //     pageIndexInView,
-    //     setPageIndexInView,
-    //     containerSelector: "tbody",
-    // })
-    // console.log({ pageIndex, totalPages })
-    // useLayoutEffect(() => {
-    //     const listEl = document.querySelector<HTMLElement>("tbody")
-    //     if (!listEl) return
-    //     const listRect = listEl.getBoundingClientRect()
-    //     const scrollEl = document.documentElement.getBoundingClientRect()
-    //     const scrollRect = scrollEl.getBoundingClientRect()
-    //     const avgHeight = listEl.offsetHeight / listEl.childNodes.length ?? 1
-    // })
-
-    // useEffect(() => {
-    //     const showMore = () => {
-    //         console.log("showMore", { totalPages })
-    //         setPageIndex(t => (t + 1 < totalPages ? t + 1 : t))
-    //     }
-    //     const scrollEl = document.documentElement
-    //     const handler = _.debounce(() => {
-    //         if (scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 200) {
-    //             showMore()
-    //         }
-    //     }, 200)
-    //     window.addEventListener("scrollend", handler)
-    //     return () => window.removeEventListener("scrollend", handler)
-    // }, [totalPages])
 
     const [prevReqPath, setPrevReqPath] = useState(req.path)
     if (req.path !== prevReqPath) {
@@ -192,12 +153,6 @@ export function FileBrowser() {
         window.addEventListener("keydown", Win_keydown)
         return () => window.removeEventListener("keydown", Win_keydown)
     }, [open, selectedFile])
-
-    // useLayoutEffect(() => {
-    //     window.addEventListener("scroll", () => {
-    //         itemsInView(files, "tbody")
-    //     })
-    // }, [files])
 
     return (
         <div>

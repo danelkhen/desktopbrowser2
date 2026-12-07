@@ -1,6 +1,6 @@
-import * as _ from "lodash"
 import { IFile } from "../../shared/IFile"
 import { IListFilesReq } from "../../shared/IListFilesReq"
+import { orderBy } from "../lib/orderBy"
 import { calculateFoldersSize } from "./calculateFoldersSize"
 
 export async function applyFiltersAndSorting(files: IFile[], req: IListFilesReq): Promise<IFile[]> {
@@ -13,8 +13,9 @@ export async function applyFiltersAndSorting(files: IFile[], req: IListFilesReq)
     if (req.hideFiles) {
         files = files.filter(t => t.isFolder)
     }
-    if (Object.keys(req.sort ?? {}).length) {
-        files = _.orderBy(files, Object.keys(req.sort!), Object.values(req.sort!))
+    const sort = req.sort ?? {}
+    if (Object.keys(sort).length) {
+        files = orderBy(files, Object.keys(sort) as (keyof IFile)[], Object.values(sort))
     }
     return files
 }

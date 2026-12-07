@@ -1,24 +1,15 @@
 import { Api, IWsApi, IWsApiCallbacks } from "../../../shared/Api"
-import { httpInvoke } from "../lib/getHttpInvoker"
-import { wsSetup } from "../lib/wsInvoke"
+import { createWsClient } from "../lib/createWsClient"
+import { httpInvoke } from "../lib/httpInvoke"
 
-export const wsClient = wsSetup<EventMap2<IWsApiCallbacks>>()
-type EventMap2<T> = { [P in keyof T]: T[P] extends (...args: infer A) => void ? A : never }
-// const x = new EventEmitter<EventMap2<IWsApiCallbacks>>()
-// x.on("vlcStatusChanged", t => {t)
-// export const vlcStatusChanged = new EventSource<IWsApiCallbacks["vlcStatusChanged"]>(t =>
-//     wsApi.monitorVlcStatus(!!t.length)
-// )
+/** The WebSocket connection to the server, for VLC status updates. */
+export const wsClient = createWsClient<IWsApiCallbacks>()
+
 export const wsApi: IWsApi = {
     monitorVlcStatus: t => wsClient.invoke("monitorVlcStatus", t),
 }
-// export const wsApiCallbacks: IWsApiCallbacks = {
-//     vlcStatusChanged: (e: IVlcStatus) => {
-//         vlcStatusChanged.emit(e)
-//     },
-// }
-// wsClient.on("vlcStatusChanged", t => wsApiCallbacks.vlcStatusChanged(t))
 
+/** The server's HTTP API. */
 export const api: Api = {
     openVlc: () => httpInvoke("/api/openVlc"),
     vlcStatus: () => httpInvoke("/api/vlcStatus"),

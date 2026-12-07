@@ -1,44 +1,43 @@
 # DesktopBrowser2
 
-Web based file explorer, runs locally on your browser, designed for media desktops.
+Web based file explorer for media desktops: browse TV and movie folders from a browser, play in VLC. Runs as an Electron tray app that serves the UI on http://localhost:7779.
 
 ## Features
 
-- Quick find
-- Sorting by any column(s)
+- Quick find (just start typing)
+- Sorting by any column(s), folders first
 - Folder size calculation
 - Next / previous sibling folder navigation
+- Remembers the selected file in each folder (shown as "watched")
 - Browser navigation and bookmarks
 - Columns: Name, Last Modified, Size, Extension
-- File/Folder operations: Delete
+- File/Folder operations: Trash, Delete (Shift), Explore
+- VLC integration: play, add subtitles, playing position
 
-## Recommended IDE Setup
+## Stack
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+Electron, electron-vite, React, Tailwind CSS, react-router, Express, SQLite (Node's built-in `node:sqlite`).
 
-## Project Setup
+Data is kept in `desktopbrowser2.db` in the app's userData folder. Versions before the SQLite switch kept a LevelDB folder (`db.level`); it's imported once on first start and renamed to `db.level.migrated`.
 
-### Install
+## Development
 
-```bash
-$ npm install
-```
-
-### Development
+Requires Node 26 and pnpm.
 
 ```bash
-$ npm run dev
+pnpm install
+pnpm dev          # run in dev mode
+pnpm build        # typecheck + build
+pnpm lint
+pnpm format
 ```
 
-### Build
+## Packaging
 
 ```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+pnpm build:mac
+pnpm build:win
+pnpm build:linux
 ```
+
+Pushing a `v*.*.*` tag (`pnpm bump`) builds the macOS and Windows releases on GitHub Actions.

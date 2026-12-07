@@ -4,7 +4,7 @@ import { IFile } from "../../shared/IFile"
 import { isWindows } from "../lib/isWindows"
 import { getHomeFiles } from "./getHomeFiles"
 import { normalizePath } from "./normalizePath"
-import { globPathToFile } from "./toFile2"
+import { globPathToFile } from "./globPathToFile"
 
 export async function listFiles({
     path,
@@ -17,7 +17,6 @@ export async function listFiles({
     files?: boolean
     folders?: boolean
 }): Promise<IFile[]> {
-    console.log(path)
     path = normalizePath(path)
     const nodir = !folders
     const foldersOnlySuffix = folders && !files ? "/" : ""

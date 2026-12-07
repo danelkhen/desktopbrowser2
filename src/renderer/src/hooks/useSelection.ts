@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { IFile } from "../../../shared/IFile"
 import { IListFilesRes } from "../../../shared/IListFilesRes"
-import { Selection } from "../lib/Selection"
+import { createSelection } from "../lib/createSelection"
 import { api } from "../services/api"
 import { getSelectedFiles } from "../services/getSelectedFiles"
 import { calcItemsOnScreen } from "./calcItemsOnScreen"
 
 export function useSelection({ res }: { readonly res: IListFilesRes }) {
-    // Selection made in the UI, for the response it was made on; a new response starts from its saved selection.
     const [chosen, setChosen] = useState<{ res: IListFilesRes; files: IFile[] } | null>(null)
     const initialSelectedFiles = useMemo(() => getSelectedFiles(res), [res])
     const selectedFiles = chosen?.res === res ? chosen.files : initialSelectedFiles
@@ -31,7 +30,7 @@ export function useSelection({ res }: { readonly res: IListFilesRes }) {
         function Win_keydown(e: KeyboardEvent): void {
             if (e.defaultPrevented) return
             const itemsOnScreen = calcItemsOnScreen(document.querySelector("[data-file-row]"))
-            const selection = new Selection<IFile>({
+            const selection = createSelection<IFile>({
                 all: res?.files ?? [],
                 selected: new Set(selectedFiles),
                 itemsOnScreen,
@@ -46,11 +45,6 @@ export function useSelection({ res }: { readonly res: IListFilesRes }) {
         window.addEventListener("keydown", Win_keydown)
         return () => window.removeEventListener("keydown", Win_keydown)
     }, [res?.files, selectedFiles, setSelectedFiles])
-
-    // useLayoutEffect(() => {
-    //     if (!selectedFiles.length) return
-    //     void scrollToSelection()
-    // }, [selectedFiles])
 
     return { selectedFile, setSelectedFiles, selectedFiles }
 }

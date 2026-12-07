@@ -1,22 +1,29 @@
 import { RequestHandler } from "express"
+import { logger } from "./logger"
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function handleServiceRequest(service: any) {
+/**
+ * Express handler calling the function of `service` named in the URL (`/api/:action`) with the request's argument:
+ * the JSON body of a POST, else the JSON in the `p` query parameter, else the query itself. Answers its result as JSON.
+ */
+export function handleServiceRequest(service: object) {
     const x: RequestHandler = async (req, res) => {
         const action = req.params["action"] as string
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let arg: any
+        const fn = (service as Record<string, (arg: unknown) => unknown>)[action]
+        if (!fn) {
+            res.status(404).json({ err: `No such action: ${action}` })
+            return
+        }
+        let arg: unknown
         if (req.method === "POST") arg = req.body
         else if (req.query.p) arg = JSON.parse(req.query.p as string)
         else arg = req.query
-        console.log(action, req.params, req.query)
+        logger.debug(`api ${action}`)
         try {
-            const result = await service[action!](arg)
+            const result = await fn(arg)
             res.json(result ?? null)
-        } catch (e) {
-            console.log("api action error", e)
-            res.status(500).json({ err: e?.toString() }) ///
+        } catch (err) {
+            logger.warn(`api ${action} failed: ${err}`, { err })
+            res.status(500).json({ err: String(err) })
         }
     }
     return x

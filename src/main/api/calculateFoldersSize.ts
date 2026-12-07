@@ -1,5 +1,6 @@
 import { glob } from "glob"
 import { IFile } from "../../shared/IFile"
+import { logger } from "../lib/logger"
 
 let dirSizeCacheTime: number | undefined
 let dirSizeCache: DirSizeCache | undefined
@@ -17,12 +18,11 @@ export async function calculateFoldersSize(folders: IFile[]): Promise<IFile[]> {
     const list: IFile[] = []
     for (const file of folders) {
         try {
-            //console.log("CalculateFoldersSize", file);
             if (file.isFolder && file.path) {
                 file.size = await getSize(file.path, cache)
             }
-        } catch (e) {
-            console.log("calculateFoldersSize error", e)
+        } catch (err) {
+            logger.warn(`Couldn't calculate the size of ${file.path}`, { err })
         }
         list.push(file)
     }
@@ -51,8 +51,8 @@ async function getSize(path: string, cache: DirSizeCache = {}): Promise<number> 
                 size += dirSize
             }
         }
-    } catch (e) {
-        console.log("IoDir.getSize() error", path, e)
+    } catch (err) {
+        logger.warn(`Couldn't list ${path}`, { err })
     }
     cache[path] = size
     return size

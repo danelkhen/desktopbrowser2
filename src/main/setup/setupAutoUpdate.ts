@@ -1,52 +1,40 @@
-// This is free and unencumbered software released into the public domain.
-// See LICENSE for details
-
 import { app } from "electron"
 import log from "electron-log/main"
 import { autoUpdater } from "electron-updater"
+import { logger } from "../lib/logger"
 import { showMainWindow } from "./setupMainWindow"
 
+/** Checks GitHub releases for a new version once the app is ready, showing its progress in the main window. */
 export function setupAutoUpdate() {
     autoUpdater.logger = log
-    // log.transports.file.level = "info"
-    log.info("App starting...")
 
     async function sendStatusToWindow(text: string) {
-        log.info(text)
+        logger.info(`Auto-update: ${text}`)
         const win = await showMainWindow()
         win.webContents.send("message", text)
     }
-    autoUpdater.on("checking-for-update", async () => {
-        await sendStatusToWindow("Checking for update...")
-    })
-    autoUpdater.on("update-available", async () => {
-        await sendStatusToWindow("Update available.")
-    })
-    autoUpdater.on("update-not-available", async () => {
-        await sendStatusToWindow("Update not available.")
-    })
-    autoUpdater.on("error", async err => {
-        await sendStatusToWindow("Error in auto-updater. " + err)
-    })
-    autoUpdater.on("download-progress", async progressObj => {
-        let log_message = "Download speed: " + progressObj.bytesPerSecond
-        log_message = log_message + " - Downloaded " + progressObj.percent + "%"
-        log_message = log_message + " (" + progressObj.transferred + "/" + progressObj.total + ")"
-        await sendStatusToWindow(log_message)
+
+    autoUpdater.on("checking-for-update", () => void sendStatusToWindow("Checking for update..."))
+    autoUpdater.on("update-available", () => void sendStatusToWindow("Update available."))
+    autoUpdater.on("update-not-available", () => void sendStatusToWindow("Update not available."))
+    autoUpdater.on("error", err => void sendStatusToWindow(`Error in auto-updater. ${err}`))
+    autoUpdater.on("download-progress", t => {
+        void sendStatusToWindow(
+            `Download speed: ${t.bytesPerSecond} - Downloaded ${t.percent}% (${t.transferred}/${t.total})`
+        )
     })
     autoUpdater.on("update-downloaded", async () => {
         await sendStatusToWindow("Update downloaded")
-        if (process.platform === "darwin") {
-            return
-        }
+        if (process.platform === "darwin") return
         await sendStatusToWindow("Quitting and installing...")
         autoUpdater.quitAndInstall(true, true)
     })
-    void app.whenReady().then(async () => {
+
+    async function check() {
+        await app.whenReady()
         await sendStatusToWindow(app.getVersion())
-        log.info("checkForUpdatesAndNotify")
         const res = await autoUpdater.checkForUpdatesAndNotify()
-        log.info("checkForUpdatesAndNotify result", res)
         await sendStatusToWindow(JSON.stringify(res || "no res"))
-    })
+    }
+    void check()
 }

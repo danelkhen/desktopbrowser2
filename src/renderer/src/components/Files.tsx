@@ -4,7 +4,7 @@ import { ISorting } from "../../../shared/ISorting"
 import { calcItemsOnScreen } from "../hooks/calcItemsOnScreen"
 import { SortDownIcon } from "../icons/SortDownIcon"
 import { SortUpIcon } from "../icons/SortUpIcon"
-import { Selection } from "../lib/Selection"
+import { createSelection } from "../lib/createSelection"
 import { cx } from "../lib/cx"
 import { formatFriendlyDate } from "../lib/formatFriendlyDate"
 import { formatFriendlySize } from "../lib/formatFriendlySize"
@@ -45,7 +45,7 @@ export function Files({
     const onFileMouseDown = useCallback(
         (e: React.MouseEvent, file: IFile) => {
             const itemsOnScreen = calcItemsOnScreen(document.querySelector("[data-file-row]"))
-            const selection = new Selection({ all: allFiles, selected, itemsOnScreen })
+            const selection = createSelection({ all: allFiles, selected, itemsOnScreen })
             const newSelection = selection.click(file, e)
             if (newSelection === selection) return
             setSelectedFiles(Array.from(newSelection.selected))

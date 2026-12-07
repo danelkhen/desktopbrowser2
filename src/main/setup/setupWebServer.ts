@@ -1,35 +1,33 @@
 import express from "express"
 import proxy from "express-http-proxy"
 import http from "http"
-import os from "os"
 import { join } from "path"
 import { api } from "../api/api"
+import { createWsApi } from "../api/createWsApi"
 import { config } from "../config"
 import { handleServiceRequest } from "../lib/handleServiceRequest"
-import { setupWebsockets } from "../lib/websocket"
-import { createWsApi } from "../api/WsApi"
+import { logger } from "../lib/logger"
+import { setupWebsockets } from "../lib/setupWebsockets"
 
+const port = 7779
+
+/**
+ * The app's web server on localhost: the API (`/api/<function>`, and a WebSocket at `/api` for VLC status) and the
+ * UI, proxied to Vite's dev server in dev mode, else served from the build.
+ */
 export async function setupWebServer() {
-    console.log(config)
-
-    console.log("os", JSON.stringify(os.platform()))
-    process.on("uncaughtException", e => console.log("uncaughtException", e))
+    process.on("uncaughtException", err => logger.error(`Uncaught exception: ${err.message}`, { err }))
 
     const exp = express()
     exp.use(express.json())
-    exp.use("/api/:action", handleServiceRequest(api), () => {})
-    exp.use("/api", () => {})
+    exp.use("/api/:action", handleServiceRequest(api))
 
-    console.log("renderer dir", join(__dirname, "../renderer"))
-
+    const rendererDir = join(__dirname, "../renderer")
     if (config.dev && config.ELECTRON_RENDERER_URL) {
-        console.log("dev mode - using proxy", config.ELECTRON_RENDERER_URL)
         exp.use(proxy(config.ELECTRON_RENDERER_URL))
     } else {
-        exp.use("/", express.static(join(__dirname, "../renderer")))
-        exp.get("/*splat", (req, res) => {
-            res.sendFile(join(__dirname, "../renderer/index.html"))
-        })
+        exp.use("/", express.static(rendererDir))
+        exp.get("/*splat", (_req, res) => res.sendFile(join(rendererDir, "index.html")))
     }
 
     const server = http.createServer(exp)
@@ -41,7 +39,6 @@ export async function setupWebServer() {
         socket.destroy = () => client.destroy()
     })
 
-    await new Promise<void>(resolve => server.listen(7779, resolve))
-
-    console.log("server started: http://localhost:7779")
+    await new Promise<void>(resolve => server.listen(port, resolve))
+    logger.info(`Server started: http://localhost:${port}`)
 }

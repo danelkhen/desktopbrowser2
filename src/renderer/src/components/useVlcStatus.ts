@@ -32,23 +32,3 @@ export function useVlcStatus() {
     const { vlcStatus } = useSyncExternalStore(store.subscribe, store.getSnapshot)
     return vlcStatus
 }
-
-// export function useVlcStatus2(vlc: boolean) {
-//     const [vlcStatus, setVlcStatus] = useState<IVlcStatus>({})
-//     useEffect(() => {
-//         if (!vlc) return
-//         let unmounted = false
-//         void (async () => {
-//             while (!unmounted) {
-//                 // const res = (await api.vlcStatus().catch(() => null)) ?? {}
-//                 const res = (await api.whenVlcStatusChange().catch(() => null)) ?? {}
-//                 setVlcStatus(t => (_.isEqual(res, t) ? t : res))
-//                 await sleep(5000)
-//             }
-//         })()
-//         return () => {
-//             unmounted = true
-//         }
-//     }, [vlc])
-//     return vlcStatus
-// }

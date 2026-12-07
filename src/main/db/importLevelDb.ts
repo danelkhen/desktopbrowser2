@@ -1,6 +1,6 @@
 import fs from "fs/promises"
 import { Level } from "level"
-import log from "electron-log/main"
+import { logger } from "../lib/logger"
 import { Db } from "./createDb"
 
 /**
@@ -24,5 +24,5 @@ export async function importLevelDb({ db, dir }: { db: Db; dir: string }) {
 
     db.saveFolderSelections(selections)
     await fs.rename(dir, `${dir}.migrated`)
-    log.info(`Imported ${Object.keys(selections).length} folder selections from ${dir}`)
+    logger.info(`Imported ${Object.keys(selections).length} folder selections from ${dir}`)
 }

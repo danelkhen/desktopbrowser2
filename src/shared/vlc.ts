@@ -112,25 +112,6 @@ export declare interface VLC {
     /** fired when connected */
     on(event: "connect", listener: () => void): this
     on(event: string | symbol, listener: (...args: any[]) => void): this
-    // private _host;
-    // private _port;
-    // private _autoUpdate;
-    // private _changeEvents;
-    // private _authorization;
-    // private _tickLengthMs;
-    // private _tickLengthNano;
-    // private _longWaitMs;
-    // private _longWaitNano;
-    // private _prev;
-    // private _target;
-    // private _status;
-    // private _playlist;
-    // private _maxTries;
-    // private _triesInterval;
-    // constructor(options: VLCOptions);
-    // private _connect;
-    // private _doTick;
-    // private _sendCommand;
     browse(path: string): Promise<VlcBrowse>
     updateStatus(): Promise<VlcStatus>
     updatePlaylist(): Promise<VlcPlaylistNode>

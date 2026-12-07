@@ -1,9 +1,8 @@
 import { BrowserWindow, app, shell } from "electron"
-import log from "electron-log/main"
+import { logger } from "../lib/logger"
 import { autoUpdater } from "electron-updater"
 import fs from "fs/promises"
 import path from "path"
-import { rimraf } from "rimraf"
 import url from "url"
 import { Api, IVlcStatus } from "../../shared/Api"
 import { IFile } from "../../shared/IFile"
@@ -72,11 +71,6 @@ export const api: Api = {
             return res
         }
 
-        // if (!file?.isFolder) {
-        //     const res: IListFilesRes = { file: file ?? undefined }
-        //     return res
-        // }
-
         const { next, parent, prev } = await getFileRelatives(req.path)
         let files: IFile[] = []
         if (file.isFolder) {
@@ -102,24 +96,24 @@ export const api: Api = {
         const filename = toCurrentPlatformPath(req.path)
         if (req.vlc) {
             if (isMediaFile(filename)) {
-                log.log("vlcPlay", req.path, filename)
+                logger.info(`VLC play: ${filename}`)
                 await vlcPlay(filename)
                 return
             }
             if (isSubtitlesFile(filename)) {
-                log.info("vlcAddSubtitles", req.path, filename)
+                logger.info(`VLC add subtitles: ${filename}`)
                 await vlcAddSubtitles(filename)
                 return
             }
         }
-        log.log("shell.openExternal", req.path, filename)
+        logger.info(`Open: ${filename}`)
 
         const url2 = process.platform === "win32" ? filename : url.pathToFileURL(filename).toString()
         await shell.openExternal(url2)
     },
     explore: async req => {
         const p = toCurrentPlatformPath(req.path)
-        log.log("shell.showItemInFolder", req.path, p)
+        logger.info(`Show in folder: ${p}`)
         await shell.showItemInFolder(p)
     },
     del: async req => {
@@ -135,12 +129,12 @@ export const api: Api = {
                 throw new Error(
                     "Delete protection, cannot delete path so short, should be at least depth of 3 levels or more"
                 )
-            await rimraf(path, { glob: false })
+            await fs.rm(path, { recursive: true, force: true })
         }
     },
     trash: async req => {
         const path = toCurrentPlatformPath(req.path)
-        log.log("trash", req.path, path)
+        logger.info(`Trash: ${path}`)
         await shell.trashItem(path)
     },
 
@@ -165,18 +159,3 @@ export const api: Api = {
         BrowserWindow.getAllWindows().forEach(t => t.hide())
     },
 }
-
-// whenVlcStatusChange = async () => {
-//     while (!this.destroyed) {
-//         const status = await api.vlcStatus()
-//         if (!_.isEqual(status, this.lastStatus)) {
-//             this.lastStatus = status
-//             break
-//         }
-//         await sleep(1000)
-//     }
-//     return this.lastStatus ?? {}
-// }
-// destroy() {
-//     this.destroyed = true
-// }

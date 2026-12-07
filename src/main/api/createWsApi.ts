@@ -1,4 +1,3 @@
-import _ from "lodash"
 import { IVlcStatus, IWsApi, IWsApiCallbacks } from "../../shared/Api"
 import { sleep } from "../lib/sleep"
 import { api } from "./api"
@@ -15,7 +14,8 @@ export function createWsApi(callbacks: IWsApiCallbacks) {
             void (async () => {
                 while (monitor && !destroyed) {
                     const status = await api.vlcStatus()
-                    if (!_.isEqual(status, lastStatus)) {
+                    // The status is built the same way each time, so equal statuses give the same JSON.
+                    if (JSON.stringify(status) !== JSON.stringify(lastStatus)) {
                         lastStatus = status
                         callbacks.vlcStatusChanged?.(lastStatus)
                     }

@@ -3,7 +3,6 @@ import { IReqQuery } from "./IReqQuery"
 import { IFileBrowserQuery } from "./queryToReq"
 
 export function reqToQuery(rest: IFileBrowserQuery) {
-    // console.log("reqToQuery", rest)
     const obj: IReqQuery = {
         page: rest.page !== 1 ? rest.page?.toString() : undefined,
         foldersFirst: rest.foldersFirst ? "" : undefined,
@@ -12,7 +11,6 @@ export function reqToQuery(rest: IFileBrowserQuery) {
         folderSize: rest.folderSize ? "" : undefined,
         hideFolders: rest.hideFolders ? "" : undefined,
         hideFiles: rest.hideFiles ? "" : undefined,
-        // Path: rest.path ? rest.path : undefined,
         sort: rest.sort && Object.keys(rest.sort).length ? sortToUrl(rest.sort) : undefined,
         hidden: rest.hidden ? "" : undefined,
         noCache: rest.noCache ? "" : undefined,
