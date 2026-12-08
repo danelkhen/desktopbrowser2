@@ -5,6 +5,6 @@ semi: false
 arrowParens: avoid
 plugins:
     - prettier-plugin-tailwindcss
-tailwindStylesheet: ./src/renderer/main.css
+tailwindStylesheet: ./src/index.css
 tailwindFunctions:
     - cx

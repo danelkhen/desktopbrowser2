@@ -24,11 +24,11 @@ export default defineConfig([
         },
     },
     {
-        files: ["src/main/**/*.ts", "src/preload/**/*.ts", "*.mts"],
+        files: ["src/main.ts", "src/main/**/*.ts", "src/preload.ts", "*.mts"],
         languageOptions: { globals: globals.node },
     },
     {
-        files: ["src/renderer/**/*.{ts,tsx}"],
+        files: ["src/renderer.tsx", "src/renderer/**/*.{ts,tsx}"],
         extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
         languageOptions: { globals: globals.browser },
         rules: {

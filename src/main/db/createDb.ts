@@ -1,3 +1,5 @@
+import fs from "node:fs"
+import path from "node:path"
 import { DatabaseSync } from "node:sqlite"
 
 /** Schema changes, in order; the database's `user_version` counts how many have been applied. */
@@ -8,6 +10,8 @@ const migrations = [`create table folder_selection (folder text primary key, fil
  * Folder selections remember which file was last selected in a folder, keyed by the folder's name.
  */
 export function createDb(file: string) {
+    // SQLite creates the file but not its folder, which a new userData folder may not have yet.
+    fs.mkdirSync(path.dirname(file), { recursive: true })
     const db = new DatabaseSync(file)
     migrate(db)
 

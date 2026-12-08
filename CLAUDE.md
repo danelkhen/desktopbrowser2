@@ -8,7 +8,7 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - Do not create git branches without explicit approval.
 - Do not add npm packages (dependencies or devDependencies) without explicit approval. Propose the package and why first.
 - Ad-hoc scripts (checks, experiments, one-off tasks) are written in TypeScript or JavaScript, not Python or long inline shell, and saved in `scratch/` (gitignored) for reference. Run them with `node scratch/<name>.ts`.
-- Filenames must match their main export exactly, including case: `createDb.ts` exports `createDb`, `api.ts` exports `api`. Entry points (`main.ts`, `main.tsx`) and tool configs are exempt. Exception: small related exports can share a file named in lowercase after their area; a lowercase name marks such a file. Many small ones of a kind get a folder, a file each, instead (e.g. `src/renderer/icons/`).
+- Filenames must match their main export exactly, including case: `createDb.ts` exports `createDb`, `api.ts` exports `api`. Entry points (`src/main.ts`, `src/preload.ts`, `src/renderer.tsx`) and tool configs are exempt. Exception: small related exports can share a file named in lowercase after their area; a lowercase name marks such a file. Many small ones of a kind get a folder, a file each, instead (e.g. `src/renderer/icons/`).
 - Constants are camelCase like every other name (`refreshMs`, `maxLevel`), never UPPER_CASE.
 - Class names are put together with `cx` (`src/renderer/lib/cx.ts`), never by building a string: `className={cx("rounded-md p-1.5", selected && "bg-accent", className)}`, not a template string or `+`. A class list that would run a line past 120 columns is split into several strings, grouped by what they do (layout and box first, then text, then interaction and states such as `cursor-pointer hover:… disabled:…`).
 - Per folder, constants go in `consts.ts` and types/interfaces in `types.ts`, separate from the implementation files. A constant used by only one file stays in that file as a private (non-exported) const instead. Exception: a type together with its own helpers (factory, type guard) lives in a file named after the type.
@@ -25,17 +25,17 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - Options: a function's settings go in one options object, never bare positional values, destructured in the signature (`{ vlc }: { vlc?: boolean } = {}`); named `opts` only when the function needs it whole. Boolean options are optional, false by default and never passed as `false`.
 - Simple types over clever ones: prefer a plain cast to type machinery added only to make a type exact; say in a comment when the cast can be wrong.
 - No header/banner comments at the top of files. Document with JSDoc on members. Inline comments are fine when they explain something non-obvious. No commented-out code.
-- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exception is the root `index.html`, which Vite requires.
+- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exceptions are the template's `index.html` (root, Vite requires it) and `src/index.css`.
 - Logging: main-process code logs through `logger` (`src/main/lib/logger.ts`, a wrapper around electron-log), never `console`. The message reads well on its own, with its details in it.
 
 ## Structure
 
-Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers, publishing, fuses), `vite.main.config.mts`, `vite.preload.config.mts`, `vite.renderer.config.mts`, the renderer's `index.html` at the root. Forge builds into `.vite/` and packages into `out/`.
+Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers, publishing, fuses), `vite.main.config.mts`, `vite.preload.config.mts`, `vite.renderer.config.mts`, the renderer's `index.html` at the root. As in the template, the entry files sit directly in `src/` (`main.ts`, `preload.ts`, `renderer.tsx`, `index.css`, `declarations.d.ts`), and the code they use is in a folder per process. Forge builds into `.vite/` and packages into `out/`.
 
-- `src/main/` — Electron main process: app setup (`setup/`), the API (`api/`), SQLite storage (`db/`), helpers (`lib/`).
-- `src/preload/` — Electron preload script; what it gives the page is `window.electron` (`ElectronBridge`).
+- `src/main.ts` + `src/main/` — Electron main process: entry, app setup (`setup/`), the API (`api/`), SQLite storage (`db/`), helpers (`lib/`).
+- `src/preload.ts` — Electron preload script; what it gives the page is `window.electron` (`ElectronBridge`).
 - `resources/` — files the main process loads at runtime (tray icon, …), packaged as an extra resource; find them with `resourcePath`. `build/` holds the app icons.
-- `src/renderer/` — React UI (Vite). Code is split by feature; helpers used by more than one feature go in `src/renderer/lib/`, one per file; shared UI components in `src/renderer/components/`.
+- `src/renderer.tsx` + `src/renderer/` — React UI (Vite); the entry mounts `App` and imports the Tailwind stylesheet `src/index.css`. Code is split by feature; helpers used by more than one feature go in `src/renderer/lib/`, one per file; shared UI components in `src/renderer/components/`.
     - Styling is Tailwind only (no CSS-in-JS, no component library). The app is desktop/TV only: ignore mobile-first; design for wide screens with large, easily readable targets.
     - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
 - `src/shared/` — types and code used by both main and renderer, one file per type.
