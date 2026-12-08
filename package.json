@@ -10,7 +10,7 @@
         "node": ">=26"
     },
     "scripts": {
-        "start": "electron-forge start",
+        "start": "CI=1 electron-forge start",
         "package": "electron-forge package",
         "make": "electron-forge make",
         "release": "electron-forge release",

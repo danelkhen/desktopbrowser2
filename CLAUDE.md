@@ -46,7 +46,7 @@ Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers
 ## Commands
 
 - `pnpm install` — install deps
-- `pnpm start` — run the app in dev mode (Forge with Vite's dev server)
+- `pnpm start` — run the app in dev mode (Forge with Vite's dev server). `CI=1` keeps Forge 8's plain output instead of its terminal UI, which left Electron running after Ctrl+C; `shellEmulator` in `pnpm-workspace.yaml` makes that work on Windows too.
 - `pnpm package` — build and package the app into `out/`
 - `pnpm make` — package and make the installers (Squirrel on Windows, ZIP on macOS, deb/rpm on Linux)
 - `pnpm release` — make and publish a GitHub release (CI does this for `v*` tags; `pnpm bump` pushes one)
