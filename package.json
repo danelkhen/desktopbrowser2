@@ -11,6 +11,7 @@
     },
     "scripts": {
         "start": "CI=1 electron-forge start",
+        "dev": "CI=1 electron-forge start",
         "package": "electron-forge package",
         "make": "electron-forge make",
         "release": "electron-forge release",
