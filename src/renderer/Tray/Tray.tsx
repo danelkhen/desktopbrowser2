@@ -10,7 +10,7 @@ export function Tray() {
 
     async function checkForUpdates() {
         const res = await api.checkForUpdates()
-        setStatus(JSON.stringify(res))
+        setStatus(res)
     }
 
     return (

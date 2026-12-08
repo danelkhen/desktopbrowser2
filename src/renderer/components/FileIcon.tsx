@@ -1,4 +1,4 @@
-import { IVlcStatus } from "../../shared/Api"
+import { IVlcStatus } from "../../shared/api/types"
 import { IFile } from "../../shared/IFile"
 import { isAudioFile, isVideoFile } from "../../shared/isMediaFile"
 import { AudioIcon } from "../icons/AudioIcon"

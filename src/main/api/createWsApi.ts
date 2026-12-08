@@ -1,6 +1,6 @@
-import { IVlcStatus, IWsApi, IWsApiCallbacks } from "../../shared/Api"
+import { IVlcStatus, IWsApi, IWsApiCallbacks } from "../../shared/api/types"
 import { sleep } from "../lib/sleep"
-import { api } from "./api"
+import { getVlcStatus } from "./getVlcStatus"
 
 export function createWsApi(callbacks: IWsApiCallbacks) {
     let lastStatus: IVlcStatus | null = null
@@ -13,7 +13,7 @@ export function createWsApi(callbacks: IWsApiCallbacks) {
             monitor = enabled
             void (async () => {
                 while (monitor && !destroyed) {
-                    const status = await api.vlcStatus()
+                    const status = await getVlcStatus()
                     // The status is built the same way each time, so equal statuses give the same JSON.
                     if (JSON.stringify(status) !== JSON.stringify(lastStatus)) {
                         lastStatus = status

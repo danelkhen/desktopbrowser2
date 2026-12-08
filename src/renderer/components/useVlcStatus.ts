@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { IVlcStatus } from "../../shared/Api"
+import { IVlcStatus } from "../../shared/api/types"
 import { wsApi, wsClient } from "../services/api"
 
 interface State {

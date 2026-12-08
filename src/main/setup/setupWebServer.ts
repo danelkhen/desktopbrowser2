@@ -4,20 +4,20 @@ import http from "http"
 import { api } from "../api/api"
 import { createWsApi } from "../api/createWsApi"
 import { devServerUrl, rendererDir, serverPort } from "../consts"
-import { handleServiceRequest } from "../lib/handleServiceRequest"
+import { createApiRouter } from "../api/createApiRouter"
 import { logger } from "../lib/logger"
 import { setupWebsockets } from "../lib/setupWebsockets"
 
 /**
- * The app's web server on localhost: the API (`/api/<function>`, and a WebSocket at `/api` for VLC status) and the
- * UI, proxied to Vite's dev server in dev mode, else served from the build.
+ * The app's web server on localhost: the API (`/api`, the routes of the contract `Api`, and a WebSocket at `/api` for
+ * VLC status) and the UI, proxied to Vite's dev server in dev mode, else served from the build.
  */
 export async function setupWebServer() {
     process.on("uncaughtException", err => logger.error(`Uncaught exception: ${err.message}`, { err }))
 
     const exp = express()
     exp.use(express.json())
-    exp.use("/api/:action", handleServiceRequest(api))
+    exp.use("/api", createApiRouter(api))
 
     if (devServerUrl) {
         exp.use(proxy(devServerUrl))

@@ -57,10 +57,10 @@ export function scrollToSelection() {
     el.scrollIntoView({ block: "center" })
 }
 
-async function setFolderSelection(key: string, value: string | null) {
-    if (!value) {
-        await api.deleteFolderSelection({ key })
+async function setFolderSelection(folder: string, file: string | null) {
+    if (!file) {
+        await api.deleteFolderSelection({ folder })
         return
     }
-    await api.saveFolderSelection({ key, value })
+    await api.saveFolderSelection({ folder, file })
 }
