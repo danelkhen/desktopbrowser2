@@ -25,17 +25,17 @@ DesktopBrowser2: an Electron tray app for media desktops (browsing TV and movie 
 - Options: a function's settings go in one options object, never bare positional values, destructured in the signature (`{ vlc }: { vlc?: boolean } = {}`); named `opts` only when the function needs it whole. Boolean options are optional, false by default and never passed as `false`.
 - Simple types over clever ones: prefer a plain cast to type machinery added only to make a type exact; say in a comment when the cast can be wrong.
 - No header/banner comments at the top of files. Document with JSDoc on members. Inline comments are fine when they explain something non-obvious. No commented-out code.
-- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exceptions are the template's `index.html` (root, Vite requires it) and `src/index.css`.
+- Do not create index files (`index.ts`, barrels, `index.css`, etc.). Import from the specific module instead. The only exception is the root `index.html`, which Vite requires.
 - Logging: main-process code logs through `logger` (`src/main/lib/logger.ts`, a wrapper around electron-log), never `console`. The message reads well on its own, with its details in it.
 
 ## Structure
 
-Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers, publishing, fuses), `vite.main.config.mts`, `vite.preload.config.mts`, `vite.renderer.config.mts`, the renderer's `index.html` at the root. As in the template, the entry files sit directly in `src/` (`main.ts`, `preload.ts`, `renderer.tsx`, `index.css`, `declarations.d.ts`), and the code they use is in a folder per process. Forge builds into `.vite/` and packages into `out/`.
+Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers, publishing, fuses), `vite.main.config.mts`, `vite.preload.config.mts`, `vite.renderer.config.mts`, the renderer's `index.html` at the root. As in the template, the entry files sit directly in `src/` (`main.ts`, `preload.ts`, `renderer.tsx`, `renderer.css`, `declarations.d.ts`), and the code they use is in a folder per process. Forge builds into `.vite/` and packages into `out/`.
 
 - `src/main.ts` + `src/main/` — Electron main process: entry, app setup (`setup/`), the API (`api/`), SQLite storage (`db/`), helpers (`lib/`).
 - `src/preload.ts` — Electron preload script; what it gives the page is `window.electron` (`ElectronBridge`).
 - `resources/` — files the main process loads at runtime (tray icon, …), packaged as an extra resource; find them with `resourcePath`. `build/` holds the app icons.
-- `src/renderer.tsx` + `src/renderer/` — React UI (Vite); the entry mounts `App` and imports the Tailwind stylesheet `src/index.css`. Code is split by feature; helpers used by more than one feature go in `src/renderer/lib/`, one per file; shared UI components in `src/renderer/components/`.
+- `src/renderer.tsx` + `src/renderer/` — React UI (Vite); the entry mounts `App` and imports the Tailwind stylesheet `src/renderer.css`. Code is split by feature; helpers used by more than one feature go in `src/renderer/lib/`, one per file; shared UI components in `src/renderer/components/`.
     - Styling is Tailwind only (no CSS-in-JS, no component library). The app is desktop/TV only: ignore mobile-first; design for wide screens with large, easily readable targets.
     - Routing uses `react-router` in **declarative mode** only (`<BrowserRouter>`, `<Routes>`/`<Route>`). No data mode (`createBrowserRouter`, loaders/actions). Every page's path is in `src/renderer/paths.ts`; a path is never built from a template string. Pages are `<Name>Page.tsx`.
 - `src/shared/` — types and code used by both main and renderer, one file per type.
