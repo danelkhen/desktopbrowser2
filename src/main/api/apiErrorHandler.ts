@@ -1,5 +1,5 @@
 import { ErrorRequestHandler } from "express"
-import { ApiErrorResponse } from "../../shared/api/types"
+import { ApiErrorResponse } from "../../shared/api/support"
 import { logger } from "../lib/logger"
 import { isHttpError } from "./HttpError"
 

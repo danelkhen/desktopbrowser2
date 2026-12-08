@@ -1,5 +1,5 @@
 import { Router } from "express"
-import { HttpMethod } from "../../shared/api/types"
+import { HttpMethod } from "../../shared/api/support"
 import { logger } from "../lib/logger"
 import { apiErrorHandler } from "./apiErrorHandler"
 import { httpError } from "./HttpError"

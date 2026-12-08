@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { IVlcStatus } from "../../shared/api/types"
-import { wsApi, wsClient } from "../services/api"
+import { wsApi } from "../services/wsApi"
 
 interface State {
     vlcStatus: IVlcStatus
@@ -24,9 +24,7 @@ const store = {
         this.listeners.forEach(t => t())
     },
 }
-wsClient.on("vlcStatusChanged", e => {
-    store.set({ ...store.state, vlcStatus: e })
-})
+wsApi.on("vlcStatusChanged", t => store.set({ ...store.state, vlcStatus: t }))
 
 export function useVlcStatus() {
     const { vlcStatus } = useSyncExternalStore(store.subscribe, store.getSnapshot)

@@ -1,49 +1,42 @@
 import http from "http"
 import * as ws from "ws"
-import { IWsClientSocket, IWsReq, IWsRes } from "../../shared/IWsReq"
+import { WsRequest, WsServerMessage } from "../../shared/api/support"
+import { WsConnection, WsEmit } from "../api/types"
 import { logger } from "./logger"
 
 /**
- * Accepts WebSocket connections at `/api` on `server`. Each connection is handed to `onClient`, which registers the
- * functions the page may call (`invoke`) and gets a way to call the page back (`callback`).
+ * Accepts WebSocket connections at `/api` on `server`. Each connection gets its handlers from `connect`, which is
+ * given a way to send the page events; each call is answered with its handler's result or error.
  */
-export function setupWebsockets(server: http.Server, onClient: (client: IWsClientSocket) => void) {
+export function setupWebsockets(server: http.Server, connect: (emit: WsEmit) => WsConnection) {
     const wss = new ws.WebSocketServer({ noServer: true })
 
     wss.on("connection", (socket, req) => {
-        let id = 0
-        const handlers: Record<string, (arg: unknown) => unknown> = {}
-        const client: IWsClientSocket = {
-            invoke: (name, handler) => {
-                handlers[name] = handler
-            },
-            callback: (name, arg) => {
-                const msg: IWsReq = { type: "req", name, arg, oneWay: true, id: (++id).toString() }
-                socket.send(JSON.stringify(msg))
-            },
+        function send(msg: WsServerMessage) {
+            socket.send(JSON.stringify(msg))
         }
-        onClient(client)
+        const emit: WsEmit = (name, data) => send({ type: "event", name, data })
+        const { handlers, close } = connect(emit)
+        // Each call has its own request type; calling one by name only needs what they have in common.
+        const calls = handlers as Record<string, (req?: unknown) => Promise<unknown>>
         logger.debug(`WebSocket connected: ${req.url}`)
 
-        socket.on("message", async message => {
+        async function onMessage(data: ws.RawData) {
+            let msg: WsRequest | undefined
             try {
-                const msg = JSON.parse(String(message)) as IWsReq
-                if (msg.type !== "req") return
-                const res: IWsRes = { type: "res", id: msg.id }
-                try {
-                    const value = await handlers[msg.name]?.(msg.arg)
-                    if (msg.oneWay) return
-                    res.value = value
-                } catch (err) {
-                    res.error = err
-                }
-                socket.send(JSON.stringify(res))
+                msg = JSON.parse(String(data)) as WsRequest
+                if (!Object.hasOwn(calls, msg.name)) throw new Error(`No such WebSocket call: ${msg.name}`)
+                const value = await calls[msg.name]!(msg.req)
+                send({ type: "res", id: msg.id, value })
             } catch (err) {
-                logger.warn("Couldn't handle a WebSocket message", { err })
+                const error = err instanceof Error ? err.message : String(err)
+                logger.warn(`WebSocket call ${msg?.name} failed: ${error}`, { err })
+                if (msg) send({ type: "res", id: msg.id, error })
             }
-        })
-        socket.on("close", async () => {
-            await client.destroy?.()
+        }
+        socket.on("message", data => void onMessage(data))
+        socket.on("close", () => {
+            close()
             logger.debug("WebSocket closed")
         })
         socket.on("error", err => logger.warn("WebSocket error", { err }))

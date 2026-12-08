@@ -27,13 +27,7 @@ export async function setupWebServer() {
     }
 
     const server = http.createServer(exp)
-    setupWebsockets(server, socket => {
-        const client = createWsApi({
-            vlcStatusChanged: t => socket.callback("vlcStatusChanged", t),
-        })
-        socket.invoke("monitorVlcStatus", t => client.monitorVlcStatus(!!t))
-        socket.destroy = () => client.destroy()
-    })
+    setupWebsockets(server, createWsApi)
 
     await new Promise<void>(resolve => server.listen(serverPort, resolve))
     logger.info(`Server started: http://localhost:${serverPort}`)

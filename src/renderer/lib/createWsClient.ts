@@ -1,16 +1,17 @@
 import ReconnectingWebSocket from "reconnecting-websocket"
-import { IWsMessage, IWsReq, IWsRes } from "../../shared/IWsReq"
+import { WsEvents } from "../../shared/api/WsEvents"
+import { WsRequest, WsResponse, WsServerMessage } from "../../shared/api/support"
 
-type Handler = (arg: unknown) => unknown
+type Listener = (data: unknown) => void
 
 /**
- * The WebSocket connection to the app's server at `/api`, reconnecting when it drops. `invoke` calls a server
- * function and waits for its answer; `on` handles the calls the server makes back (`C` names them, e.g.
- * `IWsApiCallbacks`), answering with what the handler returns.
+ * The WebSocket connection to the app's server at `/api`, reconnecting when it drops (calls made meanwhile are sent
+ * once it's back). `call` makes a WsApi call and resolves to its answer; `on` listens to the server's events.
  */
-export function createWsClient<C extends object>() {
-    let id = 0
-    const handlers = new Map<string, Set<Handler>>()
+export function createWsClient() {
+    let lastId = 0
+    const pending = new Map<number, (res: WsResponse) => void>()
+    const listeners = new Map<string, Set<Listener>>()
 
     const url = new URL(location.href)
     url.search = ""
@@ -18,49 +19,37 @@ export function createWsClient<C extends object>() {
     url.pathname = "/api"
     const webSocket = new ReconnectingWebSocket(url.toString())
 
-    async function onMessage(e: MessageEvent) {
-        const msg = JSON.parse(e.data) as IWsMessage
-        if (msg.type !== "req") return
-        let value: unknown
-        for (const handler of handlers.get(msg.name) ?? []) {
-            value = await handler(msg.arg)
+    webSocket.addEventListener("message", e => {
+        const msg = JSON.parse(e.data) as WsServerMessage
+        if (msg.type === "event") {
+            listeners.get(msg.name)?.forEach(t => t(msg.data))
+            return
         }
-        if (msg.oneWay) return
-        const res: IWsRes = { type: "res", id: msg.id, value }
-        webSocket.send(JSON.stringify(res))
-    }
-    webSocket.addEventListener("message", e => void onMessage(e))
+        pending.get(msg.id)?.(msg)
+        pending.delete(msg.id)
+    })
 
-    async function invoke<T>(name: string, arg?: unknown) {
-        const req: IWsReq = { type: "req", name, arg, id: (++id).toString() }
-        webSocket.send(JSON.stringify(req))
-        const res = await new Promise<IWsRes<T>>(resolve => {
-            function onRes(e: MessageEvent) {
-                const msg = JSON.parse(e.data) as IWsRes<T>
-                if (msg.id !== req.id) return
-                webSocket.removeEventListener("message", onRes)
-                resolve(msg)
-            }
-            webSocket.addEventListener("message", onRes)
-        })
-        if (res.error) throw res.error
-        return res.value as T
+    /** Makes the WsApi call `name` with `req`; throws with the server's message when it fails. */
+    async function call<T>(name: string, req?: unknown) {
+        const msg: WsRequest = { type: "req", id: ++lastId, name, req }
+        const answer = new Promise<WsResponse>(resolve => pending.set(msg.id, resolve))
+        webSocket.send(JSON.stringify(msg))
+        const res = await answer
+        if (res.error) throw new Error(res.error)
+        const x = res.value as T
+        return x
     }
 
-    function invokeOneWay(name: string, arg?: unknown) {
-        const req: IWsReq = { type: "req", name, arg, id: (++id).toString(), oneWay: true }
-        webSocket.send(JSON.stringify(req))
+    /** Calls `listener` with each `name` event, until the returned function is called. */
+    function on<T extends keyof WsEvents>(name: T, listener: (data: WsEvents[T]) => void) {
+        const set = listeners.get(name) ?? new Set()
+        // The server sends each event with its WsEvents data.
+        set.add(listener as Listener)
+        listeners.set(name, set)
+        return () => set.delete(listener as Listener)
     }
 
-    /** Handles the server's `name` calls with `handler`, until the returned function is called. */
-    function on<K extends keyof C & string>(name: K, handler: C[K]) {
-        const set = handlers.get(name) ?? new Set()
-        set.add(handler as Handler)
-        handlers.set(name, set)
-        return () => set.delete(handler as Handler)
-    }
-
-    return { invoke, invokeOneWay, on }
+    return { call, on }
 }
 
 export type WsClient = ReturnType<typeof createWsClient>

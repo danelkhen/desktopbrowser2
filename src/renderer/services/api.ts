@@ -1,12 +1,4 @@
-import { ApiClient, ApiErrorResponse, HttpMethod, IWsApi, IWsApiCallbacks } from "../../shared/api/types"
-import { createWsClient } from "../lib/createWsClient"
-
-/** The WebSocket connection to the server, for VLC status updates. */
-export const wsClient = createWsClient<IWsApiCallbacks>()
-
-export const wsApi: IWsApi = {
-    monitorVlcStatus: t => wsClient.invoke("monitorVlcStatus", t),
-}
+import { ApiClient, ApiErrorResponse, HttpMethod } from "../../shared/api/support"
 
 /** The server's HTTP API, implementing the contract in `Api`. A failed call throws with the server's message. */
 export const api: ApiClient = {
