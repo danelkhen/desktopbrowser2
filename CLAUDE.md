@@ -49,7 +49,7 @@ Built from Electron Forge's Vite template: `forge.config.mts` (packaging, makers
 - `pnpm start` — run the app in dev mode (Forge with Vite's dev server)
 - `pnpm package` — build and package the app into `out/`
 - `pnpm make` — package and make the installers (Squirrel on Windows, ZIP on macOS, deb/rpm on Linux)
-- `pnpm run publish` — make and publish a GitHub release (CI does this for `v*` tags; `pnpm bump` pushes one)
+- `pnpm release` — make and publish a GitHub release (CI does this for `v*` tags; `pnpm bump` pushes one)
 - `pnpm typecheck` / `pnpm lint` / `pnpm format`
 
 ## Conventions

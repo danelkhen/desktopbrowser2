@@ -20,6 +20,6 @@ jobs:
                   node-version: 26.x
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
-            - run: pnpm run publish
+            - run: pnpm release
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
